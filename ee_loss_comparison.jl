@@ -75,12 +75,16 @@ include("espread.jl")
     #r0, v0 = initialize_primary_electron(E0, loc_gmag, alt0, lim_pitch, c, b_model, nPerGyro, Bin!, densityf, pitch_angle_distribution)
     
     # no neutral collisions: lam = 0, so the mover runs until the electron hits the ground or escapes
-    densityf = function null(x) return 0 end
+    zero_dens = zeros(length(cs_all_sum(1.0)))
+    densityf = x -> zero_dens
+
+    densityf = x -> 0
+
     null_f(x) = 0.0  # ne = 0 disables e-e energy loss
     ne_on, Te_on = make_ionosphere()
 
-    st_on, r_on, v_on, t_on = ode_boris_mover_mfp(Inf, r0, v0, -c.qe, c.me, Bin!, cs_all_sum, densityf, ne_on, Te_on, trace = true, nPerGyro = nPerGyro)
-    st_off, r_off, v_off, t_off = ode_boris_mover_mfp(Inf, r0, v0, -c.qe, c.me, Bin!, cs_all_sum, densityf, null_f, null_f, trace = true, nPerGyro = nPerGyro)
+    @btime st_on, r_on, v_on, t_on = ode_boris_mover_mfp(Inf, r0, v0, -c.qe, c.me, Bin!, cs_all_sum, densityf, ne_on, Te_on, trace = false, nPerGyro = nPerGyro)
+    @btime st_off, r_off, v_off, t_off = ode_boris_mover_mfp(Inf, r0, v0, -c.qe, c.me, Bin!, cs_all_sum, densityf, null_f, null_f, trace = false, nPerGyro = nPerGyro)
 
     alt_on = altitude.(collect.(eachcol(r_on)))
     alt_off = altitude.(collect.(eachcol(r_off)))
@@ -122,3 +126,6 @@ include("espread.jl")
     fig_file = joinpath(res_dir, "ee_loss_comparison.png")
     save(fig_file, fig)
     println("figure saved: ", fig_file)
+
+
+    
