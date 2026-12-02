@@ -52,8 +52,8 @@ function ode_boris_mover_mfp(n_mfp, r0, v0, q, m, Bin!, sigma, densityf, ne_int,
   end
   
   # Initialize the particle position and velocity:
-  r = r0; #v0[1:3];
-  v = v0; #[4:6];
+  r = copy(r0); #v0[1:3];
+  v = copy(v0); # copy so in-place updates never mutate the caller's v0
   #r = rvt[1:3,1];
   #v = rvt[4:6,1];
   Ekin = E_ev(norm(v))
@@ -81,20 +81,32 @@ function ode_boris_mover_mfp(n_mfp, r0, v0, q, m, Bin!, sigma, densityf, ne_int,
     Dt = td_factor/(max(w_c,wMax)/2/pi);#t[i_next]-t_running);
     
     ## Then the Boris-scheme:
-    q_prime = Dt*q/(2*m);
-    h = q_prime*B;
-    s = 2*h/(1+norm(h)^2);
-    u = v;
-    u_prime = u + cross( u + cross( u, h ), s);
-    
-    v_halfstep = u_prime;
-    r = r + v_halfstep*Dt;
-    v = v_halfstep;
-    
+    #   h  = q'*B,  s = 2h/(1+|h|^2)
+    #   u' = u + (u + u x h) x s,   v_{k+1/2} = u',   r += v*Dt
+    # written out in components to avoid any temporary arrays
+    q_prime = Dt*q/(2*m)
+    hx, hy, hz = q_prime*B[1], q_prime*B[2], q_prime*B[3]
+    sf = 2/(1 + hx*hx + hy*hy + hz*hz)
+    sx, sy, sz = sf*hx, sf*hy, sf*hz
+
+    ux, uy, uz = v[1], v[2], v[3]
+    # t = u + u x h
+    tx = ux + (uy*hz - uz*hy)
+    ty = uy + (uz*hx - ux*hz)
+    tz = uz + (ux*hy - uy*hx)
+    # u' = u + t x s  (= v_halfstep = v)
+    v[1] = ux + (ty*sz - tz*sy)
+    v[2] = uy + (tz*sx - tx*sz)
+    v[3] = uz + (tx*sy - ty*sx)
+
+    r[1] += v[1]*Dt
+    r[2] += v[2]*Dt
+    r[3] += v[3]*Dt
+
     t_running = t_running + Dt;
 
     if trace
-      it_current = it_current + 1 
+      it_current = it_current + 1
       if it_current % i_save == 0     #-1 such that first iteration gets saved
         ind = Int(it_current/i_save)+1
         rvt[:,ind] = [r[:]; v[:]; t_running]
@@ -175,7 +187,7 @@ function ode_boris_mover_mfp(n_mfp, r0, v0, q, m, Bin!, sigma, densityf, ne_int,
     Ee = 8.618e-5 * Te_z 
     dEdt = 2e-4 * ((ne_z/1e6)^0.97) / (Ekin^0.44) * (((Ekin - Ee)/(Ekin - (0.53 * Ee)))^2.36)
     E = Ekin - dEdt*Dt
-    v = v .* sqrt(E/Ekin)
+    v .*= sqrt(E/Ekin)   # in-place scaling, no allocation
     Ekin = E
   end
 
