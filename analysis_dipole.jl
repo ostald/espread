@@ -15,6 +15,12 @@ loc_geod = loc_geod_deg ./ 180 * pi
 
 lat_gmag = loc_gmag[1]
 
+
+hmin = 60e3     #m
+hmax = alt0+1e4 #m
+hintervals = 1e2 #m
+hmsis = hmin:hintervals:hmax
+
 #straight up:
 gc = [(c.re + h) * [0, cos(lat_gmag), sin(lat_gmag)] for h in hmsis]
     
@@ -27,13 +33,14 @@ or = [0, 0, 0.0]
 #magnetic field cunrvature can be neglected
 
 #create orthogonal vectorsystem along B0, using B0 on top: B0[end]
-include("local_ortognal_basis.jl")
+include("local_orthogonal_basis.jl")
 u1, u2, u3 = local_orthogonal_basis(B0[end])
 
 origin = (c.re + hmsis[1]) * [0, cos(lat_gmag), sin(lat_gmag)]
 
 #convert into magnetic field aligned coordinates, using magnetic field on top
-mat = inv([u2 -u1 -u3])
+# columns (-u2, -u1, -u3) form a right-handed frame
+mat = inv([-u2 -u1 -u3])
 df.pos_fa = [mat * (p-origin) for p in  df.pos]
 df_filtered.pos_fa = [mat * (p-origin) for p in  df_filtered.pos]
 
@@ -88,7 +95,7 @@ altitude.(trace)
 #some functions to align every position along fieldine
 function align_to_B(B0, pos, origin)
     u1, u2, u3 = local_orthogonal_basis(B0)
-    mat = inv([u2 -u1 -u3])
+    mat = inv([-u2 -u1 -u3])
     pos_fa = mat * (pos-origin)
     return pos_fa
 end

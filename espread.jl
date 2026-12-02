@@ -93,9 +93,11 @@ function initialize_primary_electron(E0, loc_gmag, alt0, lim_pitch, c, b_model, 
     halfstep =  pi / nPerGyro
 
     # calculate r0 and v0 in n1, n2 directions, and convert to original coordinate system
-    # subtract halfstep in angle, to account for boris mover half steps
-    r_n1 =  cos(phase - halfstep) * r0_gyro .* u1
-    r_n2 =  sin(phase - halfstep) * r0_gyro .* u2
+    # (u1, u2, u3) is right-handed with u3 along B. An electron gyrates with increasing
+    # phase in the u1-u2 plane: r - gc0 = r0_gyro*(cos, sin), v_perp = v0_perp*(-sin, cos).
+    # r is set a halfstep ahead in phase, to account for boris mover half steps
+    r_n1 =  cos(phase + halfstep) * r0_gyro .* u1
+    r_n2 =  sin(phase + halfstep) * r0_gyro .* u2
     r0 = gc0 .+ r_n1 .+ r_n2
 
     #also calculate position of velocity (halfstep forward)
@@ -107,8 +109,8 @@ function initialize_primary_electron(E0, loc_gmag, alt0, lim_pitch, c, b_model, 
     #convergent_vertical_field!(B0, r0_hs)
     #u1, u2, u3 = local_orthogonal_basis(B0)
 
-    v_n1 =  sin(phase) * v0_perp .* u1
-    v_n2 = -cos(phase) * v0_perp .* u2
+    v_n1 = -sin(phase) * v0_perp .* u1
+    v_n2 =  cos(phase) * v0_perp .* u2
     v_n3 =  v0_par .* u3
     v0 = v_n1 .+ v_n2 .+ v_n3
 
@@ -161,7 +163,8 @@ function initialize_primary_electron(E0, loc_gmag, alt0, lim_pitch, c, b_model, 
 
     # alternatively, the offset from the gyrocenter can be calculated using
     # the cross product of v0, B0:
-    #r0_2 = gc0 .- c.me * cross(v0, B0) / (c.qe * norm(B0)^2)
+    # (electron, q = -qe; equal to r0 only up to the halfstep phase offset)
+    #r0_2 = gc0 .+ c.me * cross(v0, B0) / (c.qe * norm(B0)^2)
     #r0_2 ≈ r0
     #   > true
     #r0 ./ r0_2
