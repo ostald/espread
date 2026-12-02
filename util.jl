@@ -20,7 +20,7 @@ using Serialization
 """
     load_ee_comparison(res_file)
 
-Load a result file written by collison_free_electron.jl (with vs. without e-e energy loss).
+Load a result file written by ee_loss_comparison.jl (with vs. without e-e energy loss).
 Returns a NamedTuple with the header (E0, lim_pitch_deg, seed_value, hmin, hmax, hintervals),
 the traces (st_on, r_on, v_on, t_on, st_off, r_off, v_off, t_off; r and v are 3 x n_steps),
 and per-step altitude [m] and energy [eV] (alt_on, alt_off, E_on, E_off).
