@@ -132,8 +132,27 @@ end
 function dipole_field(p::Vector{Float64}, vm::Vector{Float64})
     #so far the fastest!
     r = norm(p)
-    B = 1/r^5 * (3* p * dot(p, vm) - vm * r^2) 
+    B = 1/r^5 * (3* p * dot(p, vm) - vm * r^2)
     return B
+end
+
+"""
+    dipole_fieldline_distance_to_surface(r, gc0, re)
+
+Arc length [m] along the dipole field line through `gc0` (field line r = L cos²λ,
+centred dipole along z) from the surface (radius `re`) up to radius `r`, in the
+hemisphere of `gc0`. Positions near the line (e.g. a gyrating particle) are mapped
+onto it at the same radius.
+Arc length: ds = L cosλ sqrt(1 + 3 sin²λ) dλ, integrated with x = √3 sinλ:
+s(λ) = L/(2√3) * (x sqrt(1+x²) + asinh(x)).
+"""
+function dipole_fieldline_distance_to_surface(r, gc0, re)
+    sλ0 = gc0[3] / norm(gc0)
+    L = norm(gc0) / (1 - sλ0^2)                    # r = L cos²λ
+    s(sλ) = (x = sqrt(3) * abs(sλ); L / (2*sqrt(3)) * (x*sqrt(1 + x^2) + asinh(x)))
+    sλ_surf = sqrt(1 - re/L)
+    sλ_r = sqrt(1 - r/L)
+    return s(sλ_surf) - s(sλ_r)
 end
 
 
