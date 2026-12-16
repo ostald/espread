@@ -330,11 +330,17 @@ end
 
 function main(E0, N_electrons, alt0, lim_pitch_deg, loc_gmag, loc_geod, c, res_dir, b_model, nPerGyro; batch=0, pitch_angle_distribution = "isotropic_below")
 
-    Bin!(B, p) = 0
+    # select the magnetic field by assignment. do not define Bin!(B, p) = ... in the branches: inside
+    # a function, julia keeps only the last definition, so the vertical field was always used.
+    #Bin!(B, p) = 0
     if b_model == "dipole"
-        Bin!(B, p) = dipole_field_earth!(B, p)
+        #Bin!(B, p) = dipole_field_earth!(B, p)
+        Bin! = dipole_field_earth!
     elseif b_model == "vertical"
-        Bin!(B, p) = convergent_vertical_field!(B, p)
+        #Bin!(B, p) = convergent_vertical_field!(B, p)
+        Bin! = convergent_vertical_field!
+    else
+        error("unknown b_model: ", b_model)
     end
 
     # make sure all values are floats
