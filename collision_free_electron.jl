@@ -230,3 +230,98 @@ fig2_file = joinpath(res_dir, "gyrocenter_vs_fieldline.png")
 save(fig2_file, fig2)
 println("figure saved: ", fig2_file)
 fig2
+
+## drift of the gyrocenter all the way down to the surface
+# Gyrocenter at every step of the trace, averaged over each full gyration (nPerGyro steps) to
+# remove the µm wobble at the gyrofrequency.
+# In the dipole the drift is purely azimuthal, so the field line the electron follows turns around
+# the dipole axis by φ, and the displacement is ϱ*φ with ϱ the distance from the axis. ϱ shrinks on
+# the way down (converging field lines), so the displacement is not just the integral of v_d:
+#   dφ/dt = v_d/ϱ,   v_d = m (v∥² + v⊥²/2)/(q B³) B × ∇B
+# Theory uses only the start values: energy and magnetic moment conserved, v⊥² = v⊥0² B/B0.
+# Known step-size effect: the phase correction of the mover slows the drift slightly (~0.6% at
+# nPerGyro = 20). The offset in the meridian plane was ~1 mm at the surface before the velocity
+# update of the mover was time-centred (Dt_rot), now ~10 µm.
+function gyrocenters_averaged(r, v, t, Bin!, q, m, nPerGyro)
+    n_g = (size(r, 2) - 1) ÷ nPerGyro   # number of full gyrations
+    gcs = zeros(3, n_g)
+    tgs = zeros(n_g)
+    for i in 1:n_g, j in (i-1)*nPerGyro .+ (1:nPerGyro)
+        gcs[:, i] .+= boris_gyrocenter(r[:, j], v[:, j], Bin!, q, m, nPerGyro) ./ nPerGyro
+        tgs[i] += t[j]/nPerGyro
+    end
+    return gcs, tgs
+end
+
+# eastward ∇B + curvature drift [m/s] at p, and distance ϱ from the dipole axis [m]
+function expected_east_drift(p, v2, v2_perp0, B0n, Bfield, east, q, m)
+    B = Bfield(p); Bn = norm(B)
+    δ = 10.0 # m
+    gradB = [(norm(Bfield(p .+ δ .* e)) - norm(Bfield(p .- δ .* e)))/(2δ) for e in ([1.0, 0, 0], [0, 1.0, 0], [0, 0, 1.0])]
+    v2_perp = v2_perp0*Bn/B0n
+    v2_par = v2 - v2_perp
+    return m*(v2_par + v2_perp/2)/(q*Bn^3) * dot(cross(B, gradB), east), hypot(p[1], p[2])
+end
+
+if b_model == "dipole"
+    gcs, tgs = gyrocenters_averaged(r, v, t, Bin!, q, c.me, nPerGyro)
+    n_g = length(tgs)
+    alt_gc = altitude.(collect.(eachcol(gcs))) ./ 1e3   # km
+
+    # measured: east displacement, and offset from the field line through gc0 in the meridian plane
+    d_east = [dot(p, east) for p in eachcol(gcs)]       # m (gc0 has no east component)
+    d_u1 = zeros(n_g)
+    for k in 1:n_g
+        pfl = fl_point(gcs[:, k])
+        # distance from the axis, so that the eastward turn does not count as an offset
+        p_mer = [0, hypot(gcs[1, k], gcs[2, k]), gcs[3, k]]
+        d_u1[k] = dot(p_mer .- pfl, local_orthogonal_basis(Bfield(pfl))[1])
+    end
+
+    # expected, evaluated along the field line through gc0
+    vϱ = [expected_east_drift(fl_point(gcs[:, k]), dot(v0, v0), v0_perp^2, B0n, Bfield, east, q, c.me) for k in 1:n_g]
+    vd_exp, ϱ = first.(vϱ), last.(vϱ)
+    φdot = vd_exp ./ ϱ
+    φ_exp = φdot[1]*(tgs[1] - t[1]) .+ [0; cumsum(diff(tgs) .* (φdot[1:end-1] .+ φdot[2:end]) ./ 2)]
+    d_exp_east = ϱ .* φ_exp
+
+    # measured drift velocity ϱ dφ/dt, over blocks of n_b gyrations
+    n_b = 200
+    φ_m = d_east ./ ϱ
+    kb = 1:n_b:n_g-n_b
+    vd_m = [(φ_m[k+n_b] - φ_m[k])/(tgs[k+n_b] - tgs[k])*ϱ[k+n_b÷2] for k in kb]
+    alt_b = alt_gc[kb .+ n_b÷2]
+    ratio = vd_m ./ vd_exp[kb .+ n_b÷2]
+
+    r_gyro_end = r_gyro*sqrt(B0n/norm(Bfield(gcs[:, end])))
+    println("--- drift down to the surface ($(n_g) gyrations, $(round(t[end]*1e3, digits = 2)) ms) ---")
+    println("  last gyrocenter altitude [km]       = ", alt_gc[end])
+    println("  east displacement at surface [cm]   = ", d_east[end]*1e2, "  (expected ", d_exp_east[end]*1e2, ")")
+    println("  drift velocity start, surface [m/s] = ", (vd_m[1], vd_m[end]), "  (expected ", (vd_exp[1], vd_exp[end]), ")")
+    println("  drift measured/expected, min, max   = ", extrema(ratio))
+    println("  max |offset in meridian plane| [µm] = ", maximum(abs.(d_u1))*1e6)
+    println("  gyroradius start, surface [m]       = ", (r_gyro, r_gyro_end))
+
+    c_m, c_e = colorant"#2a78d6", :black
+    fig3 = Figure(size = (1300, 560))
+    Label(fig3[0, 1:3], "gyrocenter drift from $(round(Int, alt0/1e3)) km to the surface, $(E0) eV, $(lim_pitch_deg)° pitch, $(b_model), no collisions\n" *
+        "east displacement at the surface: $(round(d_east[end]*1e2, digits = 2)) cm (theory $(round(d_exp_east[end]*1e2, digits = 2)) cm), gyroradius there: $(round(r_gyro_end, digits = 2)) m",
+        fontsize = 16)
+    ax5 = Axis(fig3[1, 1], xlabel = "east displacement [cm]", ylabel = "altitude [km]", title = "displacement from the start field line")
+    l_m = lines!(ax5, d_east .* 1e2, alt_gc, color = c_m, linewidth = 3)
+    l_e = lines!(ax5, d_exp_east .* 1e2, alt_gc, color = c_e, linestyle = :dash, linewidth = 1.5)
+    ax6 = Axis(fig3[1, 2], xlabel = "eastward drift velocity [m/s]", title = "drift velocity")
+    lines!(ax6, vd_m, alt_b, color = c_m, linewidth = 3)
+    lines!(ax6, vd_exp, alt_gc, color = c_e, linestyle = :dash, linewidth = 1.5)
+    ax7 = Axis(fig3[1, 3], xlabel = "offset in the meridian plane (u1) [µm]", title = "north-south offset from the field line")
+    vlines!(ax7, [0], color = c_e, linestyle = :dash, linewidth = 1.5)
+    lines!(ax7, d_u1 .* 1e6, alt_gc, color = c_m, linewidth = 2)
+    linkyaxes!(ax5, ax6, ax7)
+    Legend(fig3[2, 1:3], [l_m, l_e], ["gyrocenter of the traced electron (gyration average)", "expected ∇B + curvature drift"],
+        orientation = :horizontal, framevisible = false)
+
+    fig3_file = joinpath(res_dir, "drift_to_surface.png")
+    save(fig3_file, fig3)
+    println("figure saved: ", fig3_file)
+    fig3
+end

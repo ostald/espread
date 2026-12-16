@@ -65,6 +65,7 @@ function ode_boris_mover_mfp(n_mfp, r0, v0, q, m, Bin!, sigma, densityf, ne_int,
   t_running = zero(Float64)
   td_factor = 1 ./ nPerGyro;
   mfp_running = zero(Float64)
+  Dt_prev = zero(Float64)   # previous time step, 0 = no step yet
 
   B = zeros(3)
 
@@ -88,8 +89,19 @@ function ode_boris_mover_mfp(n_mfp, r0, v0, q, m, Bin!, sigma, densityf, ne_int,
     # by 2*atan(|h|) per step (0.8% too little at nPerGyro = 20). Scaling q' by tan(|h|)/|h|
     # makes |h| = tan(w_c*Dt/2), so it turns by exactly w_c*Dt. Still a pure rotation, so energy
     # is conserved exactly. Keep in sync with boris_dt_h below.
-    q_prime = Dt*q/(2*m)
-    h_mag = w_c*Dt/2
+    # Time centring: v_{k-1/2} -> v_{k+1/2} spans half of the previous and half of the next step,
+    # so the velocity turns over Dt_rot = (Dt_prev + Dt)/2, not Dt. Dt follows the local B and
+    # oscillates over each gyration; using Dt here gave a steady drift of the gyrocenter in the
+    # meridian plane (~1 mm from 600 km to the surface). Rounding Dt instead does not help: every
+    # jump between rounded values kicks the gyrocenter. First step: Dt_prev = Dt.
+    if Dt_prev == 0
+      Dt_prev = Dt
+    end
+    Dt_rot = (Dt_prev + Dt)/2
+    #q_prime = Dt*q/(2*m)
+    #h_mag = w_c*Dt/2
+    q_prime = Dt_rot*q/(2*m)
+    h_mag = w_c*Dt_rot/2
     q_prime = q_prime * tan(h_mag)/h_mag
     hx, hy, hz = q_prime*B[1], q_prime*B[2], q_prime*B[3]
     sf = 2/(1 + hx*hx + hy*hy + hz*hz)
@@ -108,6 +120,7 @@ function ode_boris_mover_mfp(n_mfp, r0, v0, q, m, Bin!, sigma, densityf, ne_int,
     r[1] += v[1]*Dt
     r[2] += v[2]*Dt
     r[3] += v[3]*Dt
+    Dt_prev = Dt
 
     t_running = t_running + Dt;
 
@@ -211,6 +224,8 @@ end
 
 Time step `Dt` and rotation vector `h` that ode_boris_mover_mfp uses at the field `B`
 (phase-corrected: |h| = tan(w_c*Dt/2), along q*B). Keep in sync with the mover.
+Exact for the first step; later steps of the mover turn over the mean of the previous and the
+current Dt, which differs only by the tiny change of B between two steps.
 """
 function boris_dt_h(B, q, m, nPerGyro; wMax = 0)
   w_c = abs(q*norm(B)/m)
