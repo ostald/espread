@@ -114,16 +114,22 @@ function initialize_primary_electron(E0, loc_gmag, alt0, lim_pitch, c, b_model, 
     v_n3 =  v0_par .* u3
     v0 = v_n1 .+ v_n2 .+ v_n3
 
-    #todo: instead of controlling mfp, just do nPerGyro steps
-    status, r, v, t = ode_boris_mover_mfp(1e-3, r0, v0, -c.qe, c.me, Bin!, cs_all_sum, densityf, ne_int, Te_int, trace = true, nPerGyro = nPerGyro)
-    
-    #error in gyrocenter:
-    dr = sum(r[:, 1:nPerGyro], dims = 2) ./ nPerGyro
+    # exact starting point: shift r0 such that the gyrocenter of the discrete boris orbit is gc0.
+    # r0 from above is only the first guess, v0 is unchanged. (see boris_exact_r0 in ode_boris_mover.jl)
+    r0 = boris_exact_r0(gc0, v0, r0, Bin!, -c.qe, c.me, nPerGyro)
 
-    # general correction of gyrocenter position:
-    gc0_data = dr - (dot(dr-gc0, u3) * u3)
-    gc0_err = gc0 - gc0_data
-    r0 = r0 + gc0_err[:]
+    # old correction, using the mean position of a short trace. left ~10 mm offset from gc0 with the
+    # mover without phase correction, since nPerGyro steps were not a full gyration (~3 µm with it):
+    ##todo: instead of controlling mfp, just do nPerGyro steps
+    #status, r, v, t = ode_boris_mover_mfp(1e-3, r0, v0, -c.qe, c.me, Bin!, cs_all_sum, densityf, ne_int, Te_int, trace = true, nPerGyro = nPerGyro)
+    #
+    ##error in gyrocenter:
+    #dr = sum(r[:, 1:nPerGyro], dims = 2) ./ nPerGyro
+    #
+    ## general correction of gyrocenter position:
+    #gc0_data = dr - (dot(dr-gc0, u3) * u3)
+    #gc0_err = gc0 - gc0_data
+    #r0 = r0 + gc0_err[:]
 
     """
     dr[3] = 0
