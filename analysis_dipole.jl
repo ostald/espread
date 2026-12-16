@@ -146,11 +146,14 @@ include("espread.jl")
 n_mfp = 1
 E0 = 10000.0
 lim_pitch = 20/180*pi
-densityf(alt) = 0
+densityf(alt) = 0    # no collisions, traces all the way to the surface
+null_f(x) = 0.0      # ne = Te = 0 disables e-e energy loss
+nPerGyro = 20
 
-#initialize_primary_electron(E0, loc_gmag, alt0, lim_pitch, c, b_model, nPerGyro, Bin!, densityf, ne_int, Te_int, pitch_angle_distribution)
-r0, v0 = initialize_primary_electron(E0, loc_gmag, alt0, lim_pitch, c)
-status, r, v, t = ode_boris_mover_mfp(n_mfp, r0, v0, -c.qe, c.me, dipole_field_earth!, cs_all_sum, densityf, ne_int, Te_int)#; OPS = [])
+#r0, v0 = initialize_primary_electron(E0, loc_gmag, alt0, lim_pitch, c)
+r0, v0 = initialize_primary_electron(E0, loc_gmag, alt0, lim_pitch, c, "dipole", nPerGyro, dipole_field_earth!, "isotropic_below")
+#status, r, v, t = ode_boris_mover_mfp(n_mfp, r0, v0, -c.qe, c.me, dipole_field_earth!, cs_all_sum, densityf, ne_int, Te_int)#; OPS = [])
+status, r, v, t = ode_boris_mover_mfp(n_mfp, r0, v0, -c.qe, c.me, dipole_field_earth!, cs_all_sum, densityf, null_f, null_f, trace = true, nPerGyro = nPerGyro)
 
 rp = [copy(c) for c in eachcol(r)]
 r_filtered = filter(x -> altitude(x) > filter_hmin && altitude(x) < filter_hmax, rp)
