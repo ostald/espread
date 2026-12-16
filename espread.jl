@@ -24,7 +24,7 @@ include("ionosphere.jl")
 
 
 #using GLMakie
-function initialize_primary_electron(E0, loc_gmag, alt0, lim_pitch, c, b_model, nPerGyro, Bin!, densityf, ne_int, Te_int, pitch_angle_distribution)
+function initialize_primary_electron(E0, loc_gmag, alt0, lim_pitch, c, b_model, nPerGyro, Bin!, pitch_angle_distribution)
     ##
     # initialize new electron
     
@@ -359,8 +359,8 @@ function main(E0, N_electrons, alt0, lim_pitch_deg, loc_gmag, loc_geod, c, res_d
     #densityf = atmospheric_model([[2020, 12, 12, 18, 0, 0]], hmsis, loc_geod[1], loc_geod[2])
 
     ne_int, Te_int = make_ionosphere()
+
     # Results directory    
-    
     res_file = joinpath(res_dir, "res_$(E0)eV_$(lim_pitch_deg)deg_"*lpad(batch, 4, "0")* ".bin")
     open(res_file, "w") do io
         serialize(io,
@@ -409,12 +409,12 @@ function main(E0, N_electrons, alt0, lim_pitch_deg, loc_gmag, loc_geod, c, res_d
         #record = []
 
         #try
-            r0, v0 = initialize_primary_electron(E0, loc_gmag, alt0, lim_pitch, c, b_model, nPerGyro, Bin!, densityf, ne_int, Te_int, pitch_angle_distribution)
+            r0, v0 = initialize_primary_electron(E0, loc_gmag, alt0, lim_pitch, c, b_model, nPerGyro, Bin!, pitch_angle_distribution)
             propagate_electron(v0, r0, idx_scatter_rec, densityf, ne_int, Te_int, io, c, Bin!, nPerGyro, generation)
         #catch
         #    println("re-initiating electron")
-        #    r0, v0 = initialize_primary_electron(E0, loc_gmag, alt0, lim_pitch, c, b_model, nPerGyro, Bin!, densityf)
-        #    propagate_electron(v0, r0, idx_scatter_rec, densityf, io, c, Bin!, nPerGyro, generation)
+        #    r0, v0 = initialize_primary_electron(E0, loc_gmag, alt0, lim_pitch, c, b_model, nPerGyro, Bin!, pitch_angle_distribution)
+        #    propagate_electron(v0, r0, idx_scatter_rec, densityf, ne_int, Te_int, io, c, Bin!, nPerGyro, generation)
         #end
         
         #df = DataFrame(Generation = Int[], idx_scatter = Int[], r0 = Vector{Float64}[], v0 = Vector{Float64}[], status = Int[], r = Vector{Float64}[], v = Vector{Float64}[])

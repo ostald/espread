@@ -44,13 +44,13 @@ seed_value = rand(Int)
 Random.seed!(seed_value)
 println("seed_value = ", seed_value)
 
-# MSIS densities, only passed to keep the call signature of initialize_primary_electron
-hmin = 80e3       #m
-hmax = alt0 + 1e4 #m
-hintervals = 1e2  #m
-densityf = make_densityf(hmin, hmax, hintervals, loc_geod)
+# MSIS densities, no longer needed: initialize_primary_electron does not run a short trace anymore
+#hmin = 80e3       #m
+#hmax = alt0 + 1e4 #m
+#hintervals = 1e2  #m
+#densityf = make_densityf(hmin, hmax, hintervals, loc_geod)
 lim_pitch = lim_pitch_deg/180*pi
-null_f(x) = 0.0
+#null_f(x) = 0.0
 
 # boris_gyrocenter and boris_exact_r0 are now in ode_boris_mover.jl. Old local version
 # (mover without phase correction):
@@ -148,7 +148,7 @@ dist = zeros(3, n_steps + 1, N) # electron distance ⟂ B from the field line th
 ts = zeros(n_steps + 1)
 shift = zeros(N)                # |r0_exact - r0_nominal| [m]
 for i in 1:N
-    r0, v0 = initialize_primary_electron(E0, loc_gmag, alt0, lim_pitch, c, b_model, nPerGyro, Bin!, densityf, null_f, null_f, pitch_angle_distribution)
+    r0, v0 = initialize_primary_electron(E0, loc_gmag, alt0, lim_pitch, c, b_model, nPerGyro, Bin!, pitch_angle_distribution)
     # start phase from v0: v_perp = v0_perp*(-sin φ, cos φ) in (u1, u2)
     a1, a2 = dot(v0, u1), dot(v0, u2)
     φ = mod(atan(-a1, a2), 2pi)

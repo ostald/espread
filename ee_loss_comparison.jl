@@ -71,7 +71,7 @@ include("espread.jl")
     ne_int = function null(x) return 0 end
     Te_int = function null(x) return 0 end
 
-    r0, v0 = initialize_primary_electron(E0, loc_gmag, alt0, lim_pitch, c, b_model, nPerGyro, Bin!, densityf, ne_int, Te_int, pitch_angle_distribution)
+    r0, v0 = initialize_primary_electron(E0, loc_gmag, alt0, lim_pitch, c, b_model, nPerGyro, Bin!, pitch_angle_distribution)
     #r0, v0 = initialize_primary_electron(E0, loc_gmag, alt0, lim_pitch, c, b_model, nPerGyro, Bin!, densityf, pitch_angle_distribution)
     
     # no neutral collisions: lam = 0, so the mover runs until the electron hits the ground or escapes
