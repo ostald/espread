@@ -84,7 +84,13 @@ function ode_boris_mover_mfp(n_mfp, r0, v0, q, m, Bin!, sigma, densityf, ne_int,
     #   h  = q'*B,  s = 2h/(1+|h|^2)
     #   u' = u + (u + u x h) x s,   v_{k+1/2} = u',   r += v*Dt
     # written out in components to avoid any temporary arrays
+    # Phase correction: the standard q' = Dt*q/(2m) gives |h| = w_c*Dt/2, and the velocity turns
+    # by 2*atan(|h|) per step (0.8% too little at nPerGyro = 20). Scaling q' by tan(|h|)/|h|
+    # makes |h| = tan(w_c*Dt/2), so it turns by exactly w_c*Dt. Still a pure rotation, so energy
+    # is conserved exactly. Keep in sync with boris_dt_h below.
     q_prime = Dt*q/(2*m)
+    h_mag = w_c*Dt/2
+    q_prime = q_prime * tan(h_mag)/h_mag
     hx, hy, hz = q_prime*B[1], q_prime*B[2], q_prime*B[3]
     sf = 2/(1 + hx*hx + hy*hy + hz*hz)
     sx, sy, sz = sf*hx, sf*hy, sf*hz
@@ -197,6 +203,61 @@ function ode_boris_mover_mfp(n_mfp, r0, v0, q, m, Bin!, sigma, densityf, ne_int,
   else
     return 1, r, v, t_running
   end
+end
+
+
+"""
+    boris_dt_h(B, q, m, nPerGyro; wMax = 0)
+
+Time step `Dt` and rotation vector `h` that ode_boris_mover_mfp uses at the field `B`
+(phase-corrected: |h| = tan(w_c*Dt/2), along q*B). Keep in sync with the mover.
+"""
+function boris_dt_h(B, q, m, nPerGyro; wMax = 0)
+  w_c = abs(q*norm(B)/m)
+  Dt = (1/nPerGyro)/(max(w_c, wMax)/2/pi)
+  h_mag = w_c*Dt/2
+  h = (Dt*q/(2*m) * tan(h_mag)/h_mag) .* B
+  return Dt, h
+end
+
+
+"""
+    boris_gyrocenter(r, v_minus, Bin!, q, m, nPerGyro)
+
+Gyrocenter of the Boris orbit through position `r` with the half-step velocity
+`v_minus` = v_{-1/2}; exact for the Boris scheme in a uniform field.
+One Boris velocity rotation at `r` gives v_{+1/2} (position is not stepped). With
+v̄ = (v_{-1/2} + v_{+1/2})/2, tangent to the discrete orbit at `r`:
+  gc = r - Dt (1 + |h|²)/(2|h|²) h × v̄
+Geometry: the velocity turns by θ per step, tan(θ/2) = |h|; the positions lie on a circle of
+radius R = v⊥ Dt/(2 sin(θ/2)), and |v̄| = v⊥ cos(θ/2), so R = Dt/sin(θ) |v̄|, with
+1/sin(θ) = (1 + |h|²)/(2|h|). Valid for any h along B (standard or phase-corrected).
+"""
+function boris_gyrocenter(r, v_minus, Bin!, q, m, nPerGyro)
+  B = zeros(3)
+  Bin!(B, r)
+  Dt, h = boris_dt_h(B, q, m, nPerGyro)
+  h2 = dot(h, h)
+  s = 2 .* h ./ (1 + h2)
+  v_plus = v_minus .+ cross(v_minus .+ cross(v_minus, h), s)
+  v_mean = (v_minus .+ v_plus) ./ 2
+  return r .- (Dt*(1 + h2)/(2*h2)) .* cross(h, v_mean)
+end
+
+
+"""
+    boris_exact_r0(gc0, v0, r0, Bin!, q, m, nPerGyro; n_iter = 3)
+
+Start position whose Boris gyrocenter (see `boris_gyrocenter`) is exactly `gc0`, for the
+half-step start velocity `v0` (unchanged). `r0` is the first guess. Solves gc0 = r0 - ρ(r0) by
+the fixed-point iteration r0 = gc0 + ρ(r0); ρ depends on r0 only through B(r0), so this
+converges to machine precision in 2-3 iterations.
+"""
+function boris_exact_r0(gc0, v0, r0, Bin!, q, m, nPerGyro; n_iter = 3)
+  for _ in 1:n_iter
+    r0 = gc0 .+ (r0 .- boris_gyrocenter(r0, v0, Bin!, q, m, nPerGyro))
+  end
+  return r0
 end
 
 

@@ -86,7 +86,7 @@ hmsis = 80e3:1e3:600e3
 loc_geod_deg = [69.58, 19.23]
 loc_geod = loc_geod_deg ./ 180 * pi
 
-atm = msis([[2025, 12, 12, 18, 0, 0]], hmsis, loc_geod[1], loc_geod[2])
+atm = msis([[2020, 12, 12, 18, 0, 0]], hmsis, loc_geod[1], loc_geod[2])
 f, ax, l = lines([(#a.N_number_density + 
     a.O_number_density + 
     #a.Ar_number_density  
@@ -143,11 +143,11 @@ lines!([a.N2_number_density
 lines!(1e10, 100)
 lines!([a.O2_number_density 
     for a in atm][:], hmsis/1e3, label = "O₂")
-#lines!([a.H_number_density 
-#    for a in atm][:], hmsis/1e3, label = "H")
-#lines!([a.He_number_density 
-#    for a in atm][:], hmsis/1e3, label = "He")
+lines!([a.H_number_density 
+    for a in atm][:], hmsis/1e3, label = "H")
+lines!([a.He_number_density 
+    for a in atm][:], hmsis/1e3, label = "He")
 axislegend(ax)
 display(fig)
-save("figures/atmosphere.png", fig, px_per_unit = 3.3)
+save("figures/atmosphere2.png", fig, px_per_unit = 3.3)
 """
