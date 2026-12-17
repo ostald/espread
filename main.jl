@@ -13,25 +13,18 @@ save_commit_hash(res_dir)
 using Distributed
 prcs = addprocs(nprocesses, env=["JULIA_WORKER_TIMEOUT" => "500"])
 
-#for p in workers()
-#    remotecall(include, p, "espread.jl" )
-#    sleep(10)
-#end
-#
-#sleep(60)
-#@everywhere include("espread.jl")
 
-# load espread.jl on the workers in groups. remotecall_fetch waits until a worker is done and
-# re-throws its error, so a worker that fails to load stops the script here instead of failing silently.
+# load espread.jl on all workers at once (in their Main module, where the pmap function below looks up main, c, ...).
+# @everywhere waits until every worker is done and re-throws errors, so a worker that fails to load
+# stops the script here instead of failing silently.
 # BLAS threads = 1: 200 single-threaded workers already fill the machine.
-t_load = @elapsed for group in Iterators.partition(prcs, worker_load_group)
-    @sync for p in group
-        @async remotecall_fetch(Core.eval, p, Main,
-            :(include("espread.jl"); LinearAlgebra.BLAS.set_num_threads(1); nothing))
-    end
-    println("loaded workers ", first(group), "-", last(group))
+
+t_load = @elapsed @everywhere prcs begin
+    include("espread.jl")
+    LinearAlgebra.BLAS.set_num_threads(1)
 end
-println("all ", length(prcs), " workers loaded in ", round(t_load / 60, digits = 1), " min")
+
+println("all ", length(prcs), " workers loaded in ", round(t_load / 60, digits = 2), " min")
 
 
 #global i_proc = 1
@@ -64,15 +57,17 @@ println("all ", length(prcs), " workers loaded in ", round(t_load / 60, digits =
 jobs = [(batch, E0, pitch_lim_deg) for pitch_lim_deg in pitch_limits_deg,
                                        E0 in sort(e_energy, rev = true),
                                        batch in 1:nbatches][:]
+
 n_jobs_all = length(jobs)
 # skip finished batches (main() renames .partial to .bin only when a batch is complete)
 filter!(j -> !isfile(result_file(res_dir, j[2], j[3], j[1])), jobs)
 println(n_jobs_all - length(jobs), " of ", n_jobs_all, " jobs already done, ", length(jobs), " to run")
 
-t_run = @elapsed results = pmap(jobs;
-        retry_delays = fill(10.0, n_retries),   # rerun a failed job (also on another worker if one died)
-        on_error = e -> e,                      # after the last retry: keep the error, go on with the other jobs
-        ) do (batch, E0, pitch_lim_deg)
+t_run = @elapsed results = pmap(
+    jobs;
+    retry_delays = fill(10.0, n_retries),   # rerun a failed job (also on another worker if one died)
+    on_error = e -> e,                      # after the last retry: keep the error, go on with the other jobs
+    ) do (batch, E0, pitch_lim_deg)
     t = @elapsed main(E0,
         N_electrons,
         alt0,

@@ -46,7 +46,7 @@ loc_gmag = loc_gmag_deg ./ 180 * pi
 loc_geod_deg = [69.58, 19.23]
 loc_geod = loc_geod_deg ./ 180 * pi
 
-name = "r22_dipole_"
+name = "r23_dipole_"
 res_dir = joinpath("results", name * string(now()))
 # to resume an interrupted run, set res_dir to its folder: batches with a finished .bin file are skipped
 #res_dir = "results/r22_dipole_2026-..."
@@ -54,7 +54,6 @@ res_dir = joinpath("results", name * string(now()))
 nprocesses = 200
 # workers load espread.jl in groups of this size, each group waits for the previous one
 # (loading 200 workers at once timed out in Sept 2025)
-worker_load_group = 50
 # how often a failed job is retried before it is given up
 n_retries = 2
 
