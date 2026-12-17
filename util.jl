@@ -7,9 +7,14 @@ function save_commit_hash(res_dir)
     end
 end
 
-
 function auto_commit(res_dir, commit_message)
     run(`git add -u`)
+    # git commit fails when nothing has changed. then the code already is the current commit,
+    # which save_commit_hash writes to the result folder, so there is nothing to do.
+    if success(`git diff --cached --quiet`)
+        println("auto_commit: nothing to commit, running on commit ", readchomp(`git rev-parse --short HEAD`))
+        return nothing
+    end
     commit_string = "auto_commit: " * commit_message
     current_commit = read(`git commit -m $commit_string`, String)
     #return current_commit
