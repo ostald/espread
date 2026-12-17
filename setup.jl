@@ -3,23 +3,23 @@
 using Dates
 
 #magnetic field model
-b_model = "vertical"
-#b_model = "dipole"
+#b_model = "vertical"
+b_model = "dipole"
 
 # Define initial energy
 #E0 = 1e4 #eV
-e_energy = [100e3]
-#e_energy = [4e3, 10e3]
+#e_energy = [100e3]
+e_energy = [0.5e3, 2e3, 8e3, 32e3]
 
 # Define number of particles in one batch
 N_electrons = 1e2
-nbatches = 100
+nbatches = 1000
 
 # starting altitude
 alt0 = 600e3 #m
 
 # Define pitch angle limits
-pitch_limits_deg = [90]
+pitch_limits_deg = [20, 90]
 pitch_angle_distribution = "isotropic_below"
 #lim_pitch_deg = 20 #deg
 #lim_pitch = lim_pitch_deg/180*pi
@@ -30,7 +30,6 @@ pitch_angle_distribution = "isotropic_below"
 #pitch_angle_distribution = "single_angle"
 #pitch_limits_deg = 60:1:70
 #pitch_angle_distribution = "single_angle"
-
 
 
 nPerGyro = 20
@@ -47,10 +46,17 @@ loc_gmag = loc_gmag_deg ./ 180 * pi
 loc_geod_deg = [69.58, 19.23]
 loc_geod = loc_geod_deg ./ 180 * pi
 
-name = "r19_Yuri_pulsatingAurora_"
+name = "r22_dipole_"
 res_dir = joinpath("results", name * string(now()))
+# to resume an interrupted run, set res_dir to its folder: batches with a finished .bin file are skipped
+#res_dir = "results/r22_dipole_2026-..."
 
-nprocesses = 100
+nprocesses = 200
+# workers load espread.jl in groups of this size, each group waits for the previous one
+# (loading 200 workers at once timed out in Sept 2025)
+worker_load_group = 50
+# how often a failed job is retried before it is given up
+n_retries = 2
 
 """
 TO DO

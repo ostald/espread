@@ -3,10 +3,17 @@ Pkg.activate(".")
 
 using Distributions
 using LinearAlgebra
-using Revise 
+#using Revise
 using Random
-using Profile
-using BenchmarkTools
+#using Profile
+#using BenchmarkTools
+# development tools only on the main process: the workers in main.jl don't need them, and they slow down loading
+using Distributed: myid
+if myid() == 1
+    using Revise
+    using Profile
+    using BenchmarkTools
+end
 using JLD2
 using DataFrames
 using Serialization
@@ -328,6 +335,17 @@ end
 
 
 
+"""
+    result_file(res_dir, E0, lim_pitch_deg, batch)
+
+Name of the result file of one batch, e.g. results/.../res_500.0eV_20.0deg_0001.bin.
+main() writes to this name with ".partial" instead of ".bin" and renames the file when the batch is
+complete, so an existing .bin file is always a finished batch (main.jl uses that to skip finished jobs).
+"""
+function result_file(res_dir, E0, lim_pitch_deg, batch)
+    return joinpath(res_dir, "res_$(Float64(E0))eV_$(Float64(lim_pitch_deg))deg_" * lpad(batch, 4, "0") * ".bin")
+end
+
 function main(E0, N_electrons, alt0, lim_pitch_deg, loc_gmag, loc_geod, c, res_dir, b_model, nPerGyro; batch=0, pitch_angle_distribution = "isotropic_below")
 
     # select the magnetic field by assignment. do not define Bin!(B, p) = ... in the branches: inside
@@ -367,7 +385,11 @@ function main(E0, N_electrons, alt0, lim_pitch_deg, loc_gmag, loc_geod, c, res_d
     ne_int, Te_int = make_ionosphere()
 
     # Results directory    
-    res_file = joinpath(res_dir, "res_$(E0)eV_$(lim_pitch_deg)deg_"*lpad(batch, 4, "0")* ".bin")
+    #res_file = joinpath(res_dir, "res_$(E0)eV_$(lim_pitch_deg)deg_"*lpad(batch, 4, "0")* ".bin")
+    # write to a .partial file and rename it at the end: a .bin file then always holds a complete batch.
+    # (the analysis scripts pick files containing ".bin", so the partial name must not contain it)
+    res_file_final = result_file(res_dir, E0, lim_pitch_deg, batch)
+    res_file = replace(res_file_final, r"\.bin$" => ".partial")
     open(res_file, "w") do io
         serialize(io,
         [E0,
@@ -450,6 +472,7 @@ function main(E0, N_electrons, alt0, lim_pitch_deg, loc_gmag, loc_geod, c, res_d
         n_e_sim = n_e_sim +1
     end
     close(io)
+    mv(res_file, res_file_final; force = true)
     return nothing
 end
 
