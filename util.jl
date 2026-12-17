@@ -7,6 +7,7 @@ function save_commit_hash(res_dir)
     end
 end
 
+
 function auto_commit(res_dir, commit_message)
     run(`git add -u`)
     commit_string = "auto_commit: " * commit_message
