@@ -72,10 +72,10 @@ end
 # => solution is a function barrier
 
 # get scattering parameters for all species:
-sp_N2 = get_scattering_parameters("N2")
-sp_O2 = get_scattering_parameters("O2")
-sp_O  = get_scattering_parameters("O")
-sp_He = get_scattering_parameters("He")
+const sp_N2 = get_scattering_parameters("N2")
+const sp_O2 = get_scattering_parameters("O2")
+const sp_O  = get_scattering_parameters("O")
+const sp_He = get_scattering_parameters("He")
 
 # cross section functions
 cs_e_N2(Ep) = only.([cs([float(Ep)]) for cs in sp_N2[:, 4]])
@@ -89,7 +89,7 @@ cs_e_He(Ep) = only.([cs([float(Ep)]) for cs in sp_He[:, 4]])
 
 cs_all(Ep) = [cs_e_N2(Ep), cs_e_O2(Ep), cs_e_O(Ep), cs_e_He(Ep)]::Vector{Vector{Float64}}
 #cs_all(Ep) = [cs_e_N2(Ep), cs_e_O2(Ep), cs_e_O(Ep)]::Vector{Vector{Float64}}
-sp_all = [sp_N2; sp_O2; sp_O; sp_He]
+const sp_all = [sp_N2; sp_O2; sp_O; sp_He]
 #sp_all = [sp_N2; sp_O2; sp_O]
 
 # summed for total cross section:

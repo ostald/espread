@@ -130,7 +130,7 @@ display(current_figure())
 
 # table 6.1 itikawa et al 1990
 # [incident energy [eV]     A [eV]      B [1e-18 cm^2 / eV]]
-secondary_e_O_table = [
+const secondary_e_O_table = [
         100     12.6    7.18
         200     13.7    4.97
         500     14.1    2.75
@@ -138,8 +138,7 @@ secondary_e_O_table = [
         2000    13.7    1.02
     ]
 
-A_itp = Interpolator(secondary_e_O_table[:, 1], secondary_e_O_table[:, 2])
-
+const A_itp = Interpolator(secondary_e_O_table[:, 1], secondary_e_O_table[:, 2])
 
 function E_secondary_e_O(E_primary, E_ionization)
     # returns a pdf of the secondary electron energy
