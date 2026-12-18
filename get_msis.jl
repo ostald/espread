@@ -1,6 +1,7 @@
 using SatelliteToolboxAtmosphericModels
 using SatelliteToolboxBase
 using PCHIPInterpolation: Interpolator
+using StaticArrays
 # Load space weather indices (F10.7, Ap) from a local copy of Celestrak's SW-All.csv,
 # so nothing is downloaded. MSIS only needs the Celestrak set, not JB2008.
 # To refresh: download https://celestrak.org/SpaceData/SW-All.csv into data/
@@ -77,7 +78,10 @@ function consolidate_msis(atm)
 function make_densityf(hmin, hmax, hintervals, loc_geod)
     hmsis = hmin:hintervals:hmax
     atm = Float64.(atmospheric_model_fast([[2020, 12, 12, 18, 0, 0]], hmsis, loc_geod[1], loc_geod[2]))
-    return densityf_fast(alt) = atm[round(Int, (alt-hmin)/hintervals+1), :]
+    # one SVector per altitude row (length = number of species, read from atm, so 3 or 4 species both work):
+    # densityf returns a stored row instead of creating a new array with atm[i, :] at every call (every time step).
+    atm_rows = [SVector{size(atm, 2)}(row) for row in eachrow(atm)]
+    return densityf_fast(alt) = atm_rows[round(Int, (alt-hmin)/hintervals+1)]
 end
 
 
