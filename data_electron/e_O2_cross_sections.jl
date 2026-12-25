@@ -1,148 +1,184 @@
 using DataInterpolations: LinearInterpolation, PCHIPInterpolation, ExtrapolationType
 
 
-function e_O2elastic(Ep)
+let   # e_O2elastic: data and interpolators are built once, when the file is loaded
     s = [4.0725, 4.2883, 5.272, 5.8454, 7.1862, 8.8346, 9.7956, 10.861, 8.8346, 6.4813, 4.5155, 2.2608, 0.91126, 0.10422] .* 1e-20
     E = [0.05, 0.1, 0.6, 1, 2, 7, 10, 13.58, 30, 60, 100, 300, 1000, 1e4]
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
-    cross_section = exp.(cross_section)
-    cross_section[.!isfinite.(cross_section)] .= 0
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_O2elastic(Ep)
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
+        cross_section = exp.(cross_section)
+        cross_section[.!isfinite.(cross_section)] .= 0
 
-    cross_section[Ep .< 1e-2] .= 0
+        cross_section[Ep .< 1e-2] .= 0
 
-    return cross_section
+        return cross_section
+    end
 end
 
-function e_O2_OO3S(Ep)
+let   # e_O2_OO3S: data and interpolators are built once, when the file is loaded
     s = [0.15583, 1.2885, 2.185, 2.9369, 3.3692, 3.3338, 2.6989, 1.7689] .* 1e-22
     E = [15.647, 18.361, 30, 50, 80, 100, 200, 400]
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
-    cross_section = exp.(cross_section)
-    cross_section[.!isfinite.(cross_section)] .= 0
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_O2_OO3S(Ep)
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
+        cross_section = exp.(cross_section)
+        cross_section[.!isfinite.(cross_section)] .= 0
 
-    cross_section[Ep .< 15.6] .= 0
+        cross_section[Ep .< 15.6] .= 0
 
-    return cross_section
+        return cross_section
+    end
 end
 
-function e_O2_9p97(Ep)
+let   # e_O2_9p97: data and interpolators are built once, when the file is loaded
     s = [0.12616, 1.4321, 3.7052, 5.9598, 6.9829, 6.283, 3.5146, 2.185, 1.316] .* 1e-22
     E = [10.66, 20, 40, 60, 90, 100, 200, 400, 600]
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
-    cross_section = exp.(cross_section)
-    cross_section[.!isfinite.(cross_section)] .= 0
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_O2_9p97(Ep)
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
+        cross_section = exp.(cross_section)
+        cross_section[.!isfinite.(cross_section)] .= 0
 
-    cross_section[Ep .< 9.97] .= 0
+        cross_section[Ep .< 9.97] .= 0
 
-    return cross_section
+        return cross_section
+    end
 end
 
-function e_O2_8p4(Ep)
+let   # e_O2_8p4: data and interpolators are built once, when the file is loaded
     s = [0.68369, 9.5863, 97.91, 120.94, 120.94, 97.91, 44.339, 13.16] .* 1e-22
     E = [8.7992, 9, 10, 20, 50, 90, 120, 600]
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
-    cross_section = exp.(cross_section)
-    cross_section[.!isfinite.(cross_section)] .= 0
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_O2_8p4(Ep)
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
+        cross_section = exp.(cross_section)
+        cross_section[.!isfinite.(cross_section)] .= 0
 
-    cross_section[Ep .< 8.67] .= 0
+        cross_section[Ep .< 8.67] .= 0
 
-    return cross_section
+        return cross_section
+    end
 end
 
-function e_O2_6(Ep)
+let   # e_O2_6: data and interpolators are built once, when the file is loaded
     s = [59.598, 146.26, 235.27, 223.16, 200.79, 56.532, 45.767, 28.453, 19.66, 9.3859, 6.8369] .* 1e-23
     E = [6, 7, 8, 9, 10, 17.783, 20, 30, 40, 90, 100]
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
-    cross_section = exp.(cross_section)
-    cross_section[.!isfinite.(cross_section)] .= 0
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_O2_6(Ep)
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
+        cross_section = exp.(cross_section)
+        cross_section[.!isfinite.(cross_section)] .= 0
 
-    cross_section[Ep .< 6] .= 0
+        cross_section[Ep .< 6] .= 0
 
-    return cross_section
+        return cross_section
+    end
 end
 
-function e_O2_4p5(Ep)
+let   # e_O2_4p5: data and interpolators are built once, when the file is loaded
     s = [4.9802, 6.8369, 56.532, 95.863, 95.863, 69.829, 7.5986, 1.7319] .* 1e-23
     E = [4.9, 5, 6, 7, 8, 10, 20, 30]
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
-    cross_section = exp.(cross_section)
-    cross_section[.!isfinite.(cross_section)] .= 0
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_O2_4p5(Ep)
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
+        cross_section = exp.(cross_section)
+        cross_section[.!isfinite.(cross_section)] .= 0
 
-    cross_section[Ep .< 4.9] .= 0
+        cross_section[Ep .< 4.9] .= 0
 
-    return cross_section
+        return cross_section
+    end
 end
 
-function e_O2b1Sgp(Ep)
+let   # e_O2b1Sgp: data and interpolators are built once, when the file is loaded
     s = [1.9249, 2.6425, 9.3859, 15.916, 19.66, 19.66, 15.916, 9.0932, 5.535, 1.0213, 0.28755] .* 1e-23
     E = [1.9, 2, 3, 4, 5, 7, 10, 20, 30, 90, 120]
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
-    cross_section = exp.(cross_section)
-    cross_section[.!isfinite.(cross_section)] .= 0
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_O2b1Sgp(Ep)
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
+        cross_section = exp.(cross_section)
+        cross_section[.!isfinite.(cross_section)] .= 0
 
-    cross_section[Ep .< 1.9] .= 0
+        cross_section[Ep .< 1.9] .= 0
 
-    return cross_section
+        return cross_section
+    end
 end
 
-function e_O2a1Dg(Ep)
+let   # e_O2a1Dg: data and interpolators are built once, when the file is loaded
     s = [6.1516, 15.916, 37.052, 56.532, 73.616, 86.254, 89.031, 75.986, 33.338, 19.66, 5.535, 2.9369] .* 1e-23
     E = [1.4678, 2, 3, 4, 5, 6, 7, 9, 20, 30, 80, 100]
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
-    cross_section = exp.(cross_section)
-    cross_section[.!isfinite.(cross_section)] .= 0
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_O2a1Dg(Ep)
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
+        cross_section = exp.(cross_section)
+        cross_section[.!isfinite.(cross_section)] .= 0
 
-    cross_section[Ep .< 0.977] .= 0
+        cross_section[Ep .< 0.977] .= 0
 
-    return cross_section
+        return cross_section
+    end
 end
 
-function e_O2vib(Ep)
+let   # e_O2vib: data and interpolators are built once, when the file is loaded
     s = [1.9973, 17.464, 26.395, 23.806, 1.255, 2.5856, 11.555, 1.6247] .* 1e-22
     E = [0.24755, 0.44367, 0.6389, 0.73923, 1.4251, 6.1282, 9.086, 14.7]
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
-    cross_section = exp.(cross_section)
-    cross_section[.!isfinite.(cross_section)] .= 0
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_O2vib(Ep)
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
+        cross_section = exp.(cross_section)
+        cross_section[.!isfinite.(cross_section)] .= 0
 
-    cross_section[Ep .< 0.24] .= 0
+        cross_section[Ep .< 0.24] .= 0
 
-    return cross_section
+        return cross_section
+    end
 end
 
 function e_O2ionx2pg(Ep)

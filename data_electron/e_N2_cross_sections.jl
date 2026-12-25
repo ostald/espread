@@ -33,7 +33,7 @@ function e_N2elastic(Ep)
     return cross_section
 end
 
-function e_N2rot0_2(Ep)
+let   # e_N2rot0_2: data and interpolators are built once, when the file is loaded
     log10E = [-1.529205842868462, -1.401759744308854, -1.298455005566862,
               -1.229836683674959, -1.107192298263224, -0.930884014999626,
               -0.739165582563789, -0.534726081040409, -0.361197419278502,
@@ -60,23 +60,27 @@ function e_N2rot0_2(Ep)
         -15.414539270491499, -15.468521082957746, -15.552841968657781,
         -15.787812395596042]
 
-    cross_section = 10 .^ [
-        PCHIPInterpolation(log10Xs, log10E)(log10.(Ep[Ep .<= 10^log10E[end - 1]]));
-        LinearInterpolation(log10Xs[(end - 1):end], log10E[(end - 1):end]; extrapolation = ExtrapolationType.Linear)(log10.(Ep[Ep .>= 10^log10E[end - 1]]))
-        ]
+    itp_1 = PCHIPInterpolation(log10Xs, log10E)
+    itp_2 = LinearInterpolation(log10Xs[(end - 1):end], log10E[(end - 1):end]; extrapolation = ExtrapolationType.Linear)
+    global function e_N2rot0_2(Ep)
+        cross_section = 10 .^ [
+            itp_1(log10.(Ep[Ep .<= 10^log10E[end - 1]]));
+            itp_2(log10.(Ep[Ep .>= 10^log10E[end - 1]]))
+            ]
 
-    I = findall(.!isfinite.(cross_section))
-    cross_section[I] .= 0
+        I = findall(.!isfinite.(cross_section))
+        cross_section[I] .= 0
 
-    cross_section = cross_section / 1e4
+        cross_section = cross_section / 1e4
 
-    cross_section[Ep .> 10] .= 0 #TODO: FIX THIS/BG20190312  # wonder why? /EG20230924 # still wonder why /EG20250504
-    cross_section[Ep .< 0.001480105560000] .= 0
+        cross_section[Ep .> 10] .= 0 #TODO: FIX THIS/BG20190312  # wonder why? /EG20230924 # still wonder why /EG20250504
+        cross_section[Ep .< 0.001480105560000] .= 0
 
-    return cross_section
+        return cross_section
+    end
 end
 
-function e_N2rot0_4(Ep)
+let   # e_N2rot0_4: data and interpolators are built once, when the file is loaded
     log10E = [-1.532680902603447, -1.404874076776330, -1.275825566920618,
               -1.224367870665778, -1.149260425122097, -0.985947211351686,
               -0.834892017817066, -0.642148004931654, -0.267182529393861,
@@ -115,20 +119,23 @@ function e_N2rot0_4(Ep)
                -15.804100347590765, -15.931814138253838, -16.080921907623924,
                -15.903089986991944, -15.860120913598763]
 
-    cross_section = 10 .^ PCHIPInterpolation(log10Xs, log10E; extrapolation = ExtrapolationType.Extension)(log10.(Ep))
+    itp_1 = PCHIPInterpolation(log10Xs, log10E; extrapolation = ExtrapolationType.Extension)
+    global function e_N2rot0_4(Ep)
+        cross_section = 10 .^ itp_1(log10.(Ep))
 
-    I = findall(.!isfinite.(cross_section))
-    cross_section[I] .= 0
+        I = findall(.!isfinite.(cross_section))
+        cross_section[I] .= 0
 
-    cross_section = cross_section / 1e4
+        cross_section = cross_section / 1e4
 
-    cross_section[Ep .> 10] .= 0 #TODO: FIX THIS/BG20190312  # wonder why? /EG20230924
-    cross_section[Ep .< 0.004933884000000] .= 0
+        cross_section[Ep .> 10] .= 0 #TODO: FIX THIS/BG20190312  # wonder why? /EG20230924
+        cross_section[Ep .< 0.004933884000000] .= 0
 
-    return cross_section
+        return cross_section
+    end
 end
 
-function e_N2rot0_6(Ep)
+let   # e_N2rot0_6: data and interpolators are built once, when the file is loaded
     log10E = [-1.540835374081948, -1.393951276348084, -1.299408565019692,
               -1.198041825677987, -1.085443481487013, -1.027862686921294,
               -0.853878202151661, -0.718632215072602, -0.500218151334885,
@@ -141,19 +148,22 @@ function e_N2rot0_6(Ep)
                -17.141544862344141, -17.151656694256861, -18.154901959985743,
                -17.096910013008056, -16.443697499232712, -16.585026652029178]
 
-    cross_section = 10 .^ PCHIPInterpolation(log10Xs, log10E; extrapolation = ExtrapolationType.Extension)(log10.(Ep))
-    I = findall(.!isfinite.(cross_section))
-    cross_section[I] .= 0
+    itp_1 = PCHIPInterpolation(log10Xs, log10E; extrapolation = ExtrapolationType.Extension)
+    global function e_N2rot0_6(Ep)
+        cross_section = 10 .^ itp_1(log10.(Ep))
+        I = findall(.!isfinite.(cross_section))
+        cross_section[I] .= 0
 
-    cross_section = cross_section / 1e4
+        cross_section = cross_section / 1e4
 
-    cross_section[Ep .> 10] .= 0 #TODO: FIX THIS/BG20190312  # wonder why? /EG20230924
-    cross_section[Ep .< 0.010361812440000] .= 0
+        cross_section[Ep .> 10] .= 0 #TODO: FIX THIS/BG20190312  # wonder why? /EG20230924
+        cross_section[Ep .< 0.010361812440000] .= 0
 
-    return cross_section
+        return cross_section
+    end
 end
 
-function e_N2rot0_8(Ep)
+let   # e_N2rot0_8: data and interpolators are built once, when the file is loaded
     log10E = [-1.528601289020590, -1.426292957506456, -1.329246907900923,
               -1.276205819361377, -1.202716630014793, -1.121888884265058,
               -1.049473630001863, -0.957742617010783, -0.856184155958383,
@@ -166,19 +176,22 @@ function e_N2rot0_8(Ep)
                -16.972370479146925, -17.063587133755963, -17.133072146723649,
                -17.275381828471725]
 
-    cross_section = 10 .^ PCHIPInterpolation(log10Xs, log10E; extrapolation = ExtrapolationType.Extension)(log10.(Ep))
-    I = findall(.!isfinite.(cross_section))
-    cross_section[I] .= 0
+    itp_1 = PCHIPInterpolation(log10Xs, log10E; extrapolation = ExtrapolationType.Extension)
+    global function e_N2rot0_8(Ep)
+        cross_section = 10 .^ itp_1(log10.(Ep))
+        I = findall(.!isfinite.(cross_section))
+        cross_section[I] .= 0
 
-    cross_section = cross_section / 1e4
+        cross_section = cross_section / 1e4
 
-    cross_section[Ep .> 10] .= 0 #TODO: FIX THIS/BG20190312  # wonder why? /EG20230924
-    cross_section[Ep .< 0.017764640640000] .= 0
+        cross_section[Ep .> 10] .= 0 #TODO: FIX THIS/BG20190312  # wonder why? /EG20230924
+        cross_section[Ep .< 0.017764640640000] .= 0
 
-    return cross_section
+        return cross_section
+    end
 end
 
-function e_N2vib0_1(Ep)
+let   # e_N2vib0_1: data and interpolators are built once, when the file is loaded
     E = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]
     s = [1e-23, 3e-23, 3.8e-23, 4.2e-23, 4.6e-23, 5.5e-23, 6.7e-23, 8.1e-23]
 
@@ -188,22 +201,26 @@ function e_N2vib0_1(Ep)
     E = vcat(E, [5, 7.5, 10, 15, 18, 20, 23, 25, 30, 50, 75])
     s = vcat(s, [6.5e-22, 3.1e-22, 1.4e-22, 4.1e-22, 7.5e-22, 19.4e-22, 12.1e-22, 7.2e-22, 2.4e-22, 1.4e-22, 0.67e-22])
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), E; extrapolation = ExtrapolationType.Extension)(Ep[Ep .< E[end]]);
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
-    cross_section = exp.(cross_section)
+    itp_1 = PCHIPInterpolation(log.(s), E; extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_N2vib0_1(Ep)
+        cross_section = [
+            itp_1(Ep[Ep .< E[end]]);
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
+        cross_section = exp.(cross_section)
 
-    I = findall(.!isfinite.(cross_section))
-    cross_section[I] .= 0
+        I = findall(.!isfinite.(cross_section))
+        cross_section[I] .= 0
 
-    cross_section[Ep .> 10] .= 0 #TODO: FIX THIS/BG20190312  # wonder why? /EG20230924
-    cross_section[Ep .< 0.2888] .= 0
+        cross_section[Ep .> 10] .= 0 #TODO: FIX THIS/BG20190312  # wonder why? /EG20230924
+        cross_section[Ep .< 0.2888] .= 0
 
-    return cross_section
+        return cross_section
+    end
 end
 
-function e_N2vib0_2(Ep)
+let   # e_N2vib0_2: data and interpolators are built once, when the file is loaded
     E = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]
     s = [1, 3, 3.8, 4.2, 4.6, 5.5, 6.7, 8.1] .* 1e-23
     E = vcat(E, [1.67, 1.75, 1.8, 1.85, 1.9, 1.9375, 1.978, 2.0, 2.05, 2.1, 2.125, 2.2, 2.24, 2.28, 2.35, 2.4, 2.45, 2.5, 2.55, 2.6, 2.65, 2.7, 2.75, 2.8, 2.85, 2.9, 2.95, 3, 3.05, 3.1, 3.15, 3.2, 3.25, 3.3, 3.35, 3.4])
@@ -211,38 +228,45 @@ function e_N2vib0_2(Ep)
     E = vcat(E, [5, 7.5, 10, 15, 18, 20, 23, 25, 30, 50, 75])
     s = vcat(s, [6.5, 3.1, 1.4, 4.1, 7.5, 19.4, 12.1, 7.2, 2.4, 1.4, 0.67] .* 1e-22)
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), E; extrapolation = ExtrapolationType.Extension)(Ep[Ep .< E[end]]);
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
-    cross_section = exp.(cross_section)
+    itp_1 = PCHIPInterpolation(log.(s), E; extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_N2vib0_2(Ep)
+        cross_section = [
+            itp_1(Ep[Ep .< E[end]]);
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
+        cross_section = exp.(cross_section)
 
-    I = findall(.!isfinite.(cross_section))
-    cross_section[I] .= 0
+        I = findall(.!isfinite.(cross_section))
+        cross_section[I] .= 0
 
-    cross_section[Ep .> 10] .= 0 #TODO: FIX THIS/BG20190312  # wonder why? /EG20240515
-    cross_section[Ep .< 0.2888] .= 0
+        cross_section[Ep .> 10] .= 0 #TODO: FIX THIS/BG20190312  # wonder why? /EG20240515
+        cross_section[Ep .< 0.2888] .= 0
 
-    return cross_section
+        return cross_section
+    end
 end
 
-function e_N2vib0_3(Ep)
+let   # e_N2vib0_3: data and interpolators are built once, when the file is loaded
     E = [1.0271, 1.8119, 1.9281, 2.3916, 2.4163, 2.5739, 2.7995, 3.0116, 3.1689, 3.3487, 3.5064, 3.7333, 3.8524, 4.0669, 4.067, 4.2041, 4.3523, 4.5029, 4.6469]
     s = [7.0427e-25, 5.5034e-24, 2.5652e-22, 1.673e-20, 1.6872e-20, 3.4988e-21, 1.5817e-20, 2.1678e-21, 1.1187e-20, 1.5309e-21, 4.3424e-21, 1.2751e-21, 1.7867e-21, 7.6565e-22, 7.6526e-22, 1.0711e-21, 5.0849e-22, 1.0811e-21, 5.5485e-22]
 
-    cross_section = PCHIPInterpolation(s, E; extrapolation = ExtrapolationType.Extension)(Ep)
-    cross_section = cross_section .* (Ep .< E[end])
-    # Handling energies beyond the last data point using e_N2vib0_1
-    cross_section_01 = e_N2vib0_1(Ep) .* (Ep .> E[end])
-    cross_section = cross_section .+ cross_section_01
+    itp_1 = PCHIPInterpolation(s, E; extrapolation = ExtrapolationType.Extension)
+    global function e_N2vib0_3(Ep)
+        cross_section = itp_1(Ep)
+        cross_section = cross_section .* (Ep .< E[end])
+        # Handling energies beyond the last data point using e_N2vib0_1
+        cross_section_01 = e_N2vib0_1(Ep) .* (Ep .> E[end])
+        cross_section = cross_section .+ cross_section_01
 
-    cross_section[Ep .> 10] .= 0 #TODO: FIX THIS/BG20190312
-    cross_section[Ep .< 0.8559] .= 0
+        cross_section[Ep .> 10] .= 0 #TODO: FIX THIS/BG20190312
+        cross_section[Ep .< 0.8559] .= 0
 
-    return cross_section
+        return cross_section
+    end
 end
 
-function e_N2vib0_4(Ep)
+let   # e_N2vib0_4: data and interpolators are built once, when the file is loaded
     # Initial combination of e_N2vib0_1 and e_N2vib0_2
     # initial_cross_section = (0.3 * e_N2vib0_1(Ep) + 0.35 * e_N2vib0_2(Ep)) * 2 / 5 # not used? /EG20240515
 
@@ -252,258 +276,294 @@ function e_N2vib0_4(Ep)
     E = vcat([1.1342], E)
     s = vcat([1e-27], s)
 
-    cross_section = PCHIPInterpolation(s, E; extrapolation = ExtrapolationType.Extension)(Ep)
-    cross_section = cross_section .* (Ep .< E[end])
+    itp_1 = PCHIPInterpolation(s, E; extrapolation = ExtrapolationType.Extension)
+    global function e_N2vib0_4(Ep)
+        cross_section = itp_1(Ep)
+        cross_section = cross_section .* (Ep .< E[end])
 
-    # Handling energies beyond the last data point using e_N2vib0_1
-    cross_section_01 = e_N2vib0_1(Ep) .* (Ep .> E[end])
-    cross_section = cross_section .+ 0.35378 .* cross_section_01
+        # Handling energies beyond the last data point using e_N2vib0_1
+        cross_section_01 = e_N2vib0_1(Ep) .* (Ep .> E[end])
+        cross_section = cross_section .+ 0.35378 .* cross_section_01
 
-    # Set cross-section to zero outside specified energy ranges
-    cross_section[Ep .> 10] .= 0 #TODO: FIX THIS/BG20190312
-    cross_section[Ep .< 1.1342] .= 0
+        # Set cross-section to zero outside specified energy ranges
+        cross_section[Ep .> 10] .= 0 #TODO: FIX THIS/BG20190312
+        cross_section[Ep .< 1.1342] .= 0
 
-    return cross_section
+        return cross_section
+    end
 end
 
-function e_N2vib0_5(Ep)
+let   # e_N2vib0_5: data and interpolators are built once, when the file is loaded
     E = [1.7459, 2.0816, 2.3099, 2.4942, 2.6043, 2.8488, 3.1042, 3.2912, 3.4976, 3.7519, 3.8671]
     s = [6.8315e-24, 2.1617e-23, 2.9028e-21, 3.9878e-21, 6.2584e-21, 2.6986e-22, 3.9496e-21, 2.6388e-22, 1.613e-21, 1.7546e-22, 5.1621e-22]
     s = vcat([s[1]/3], s)
     E = vcat([1.4088], E)
 
-    cross_section = PCHIPInterpolation(s, E; extrapolation = ExtrapolationType.Extension)(Ep)
-    cross_section = cross_section .* (Ep .< E[end])
+    itp_1 = PCHIPInterpolation(s, E; extrapolation = ExtrapolationType.Extension)
+    global function e_N2vib0_5(Ep)
+        cross_section = itp_1(Ep)
+        cross_section = cross_section .* (Ep .< E[end])
 
-    cross_section_01 = e_N2vib0_1(Ep) .* (Ep .> E[end])
-    cross_section = cross_section .+ cross_section_01 / 10.663 * 2.5
+        cross_section_01 = e_N2vib0_1(Ep) .* (Ep .> E[end])
+        cross_section = cross_section .+ cross_section_01 / 10.663 * 2.5
 
-    cross_section[Ep .> 10] .= 0  # TODO: FIX THIS/BG20190312
-    cross_section[Ep .< 1.4088] .= 0
+        cross_section[Ep .> 10] .= 0  # TODO: FIX THIS/BG20190312
+        cross_section[Ep .< 1.4088] .= 0
 
-    return cross_section
+        return cross_section
+    end
 end
 
-function e_N2vib0_6(Ep)
+let   # e_N2vib0_6: data and interpolators are built once, when the file is loaded
     E = [1.5176, 2.143, 2.2964, 2.5275, 2.8863, 3.0358, 3.1708, 3.4811]
     s = [1.0846e-25, 9.2113e-24, 4.9432e-23, 4.459e-21, 3.4105e-22, 1.1193e-21, 2.9207e-22, 2.1537e-22]
 
-    cross_section = PCHIPInterpolation(s, E; extrapolation = ExtrapolationType.Extension)(Ep)
-    cross_section = cross_section .* (Ep .< E[end])
+    itp_1 = PCHIPInterpolation(s, E; extrapolation = ExtrapolationType.Extension)
+    global function e_N2vib0_6(Ep)
+        cross_section = itp_1(Ep)
+        cross_section = cross_section .* (Ep .< E[end])
 
-    cross_section_01 = e_N2vib0_1(Ep) .* (Ep .> E[end])
-    cross_section = cross_section .+ cross_section_01 / 20
+        cross_section_01 = e_N2vib0_1(Ep) .* (Ep .> E[end])
+        cross_section = cross_section .+ cross_section_01 / 20
 
-    cross_section[Ep .> 10] .= 0  # TODO: FIX THIS/BG20190312
-    cross_section[Ep .< 1.68] .= 0
+        cross_section[Ep .> 10] .= 0  # TODO: FIX THIS/BG20190312
+        cross_section[Ep .< 1.68] .= 0
 
-    return cross_section
+        return cross_section
+    end
 end
 
-function e_N2vib0_7(Ep)
+let   # e_N2vib0_7: data and interpolators are built once, when the file is loaded
     E = [2.0073, 2.2342, 2.3663, 2.5946, 2.8222, 3.0483, 3.2516, 3.3851, 3.5291, 4.1979]
     s = [6.317e-23, 1.3348e-22, 6.3896e-22, 2.4423e-21, 4.2059e-22, 1.6918e-21, 3.8452e-22, 7.5752e-22, 3.9773e-22, 2.5062e-22]
 
-    cross_section = PCHIPInterpolation(s, E; extrapolation = ExtrapolationType.Extension)(Ep)
-    cross_section = cross_section .* (Ep .< E[end])
+    itp_1 = PCHIPInterpolation(s, E; extrapolation = ExtrapolationType.Extension)
+    global function e_N2vib0_7(Ep)
+        cross_section = itp_1(Ep)
+        cross_section = cross_section .* (Ep .< E[end])
 
-    cross_section_01 = e_N2vib0_1(Ep) .* (Ep .> E[end]) / 5
-    cross_section = cross_section .+ cross_section_01
+        cross_section_01 = e_N2vib0_1(Ep) .* (Ep .> E[end]) / 5
+        cross_section = cross_section .+ cross_section_01
 
-    cross_section[Ep .> 10] .= 0  # TODO: FIX THIS/BG20190312
-    cross_section[Ep .< 1.9] .= 0
+        cross_section[Ep .> 10] .= 0  # TODO: FIX THIS/BG20190312
+        cross_section[Ep .< 1.9] .= 0
 
-    return cross_section
+        return cross_section
+    end
 end
 
-function e_N2a3sup(Ep)
+let   # e_N2a3sup: data and interpolators are built once, when the file is loaded
     E = [7, 8, 9, 10, 13, 15, 17, 20, 30, 50]
     s = [.2, 2, 4.5, 15, 17.6, 20.5, 22, 15, 6, 3.8] .* 1e-22
 
-    Xs = zeros(length(Ep))
+    itp_1 = PCHIPInterpolation(log.(s), E; extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_N2a3sup(Ep)
+        Xs = zeros(length(Ep))
 
-    for ie in eachindex(Ep)
-        if Ep[ie] > 6.17 && Ep[ie] < 11.096
-            Xs[ie] = (1 - 6.17 / Ep[ie]) * exp(-48.28302 - 501.0230 * log(Ep[ie]) + 635.6719 * log(Ep[ie])^2 - 264.7979 * log(Ep[ie])^3 + 36.53586 * log(Ep[ie])^4)
-        elseif Ep[ie] >= 11.096 && Ep[ie] < 17.05
-            Xs[ie] = exp(4550.309 - 6733.425 * log(Ep[ie]) + 3697.708 * log(Ep[ie])^2 - 900.7303 * log(Ep[ie])^3 + 82.11416 * log(Ep[ie])^4)
-        elseif Ep[ie] >= 17.05 && Ep[ie] < 100.0
-            Xs[ie] = exp(-142.1066 + 124.6773 * log(Ep[ie]) - 55.47813 * log(Ep[ie])^2 + 10.80510 * log(Ep[ie])^3 - 0.7832104 * log(Ep[ie])^4)
-        elseif Ep[ie] >= 100
-            Xs[ie] = 9.608389e-13 / Ep[ie]^3
-        else
-            Xs[ie] = 0
+        for ie in eachindex(Ep)
+            if Ep[ie] > 6.17 && Ep[ie] < 11.096
+                Xs[ie] = (1 - 6.17 / Ep[ie]) * exp(-48.28302 - 501.0230 * log(Ep[ie]) + 635.6719 * log(Ep[ie])^2 - 264.7979 * log(Ep[ie])^3 + 36.53586 * log(Ep[ie])^4)
+            elseif Ep[ie] >= 11.096 && Ep[ie] < 17.05
+                Xs[ie] = exp(4550.309 - 6733.425 * log(Ep[ie]) + 3697.708 * log(Ep[ie])^2 - 900.7303 * log(Ep[ie])^3 + 82.11416 * log(Ep[ie])^4)
+            elseif Ep[ie] >= 17.05 && Ep[ie] < 100.0
+                Xs[ie] = exp(-142.1066 + 124.6773 * log(Ep[ie]) - 55.47813 * log(Ep[ie])^2 + 10.80510 * log(Ep[ie])^3 - 0.7832104 * log(Ep[ie])^4)
+            elseif Ep[ie] >= 100
+                Xs[ie] = 9.608389e-13 / Ep[ie]^3
+            else
+                Xs[ie] = 0
+            end
         end
+
+        XsItikawa = [
+            itp_1(Ep[Ep .< E[end]]);
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
+        XsItikawa = exp.(XsItikawa)
+
+        XsItikawa[.!isfinite.(XsItikawa)] .= 0
+
+        Xs = [XsItikawa[Ep .<= 25]; Xs[Ep .> 25] / 1e4]
+        Xs[Ep .< 6.1688] .= 0
+
+        return Xs
     end
-
-    XsItikawa = [
-        PCHIPInterpolation(log.(s), E; extrapolation = ExtrapolationType.Extension)(Ep[Ep .< E[end]]);
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
-    XsItikawa = exp.(XsItikawa)
-
-    XsItikawa[.!isfinite.(XsItikawa)] .= 0
-
-    Xs = [XsItikawa[Ep .<= 25]; Xs[Ep .> 25] / 1e4]
-    Xs[Ep .< 6.1688] .= 0
-
-    return Xs
 end
 
-function e_N2b3pg(Ep)
+let   # e_N2b3pg: data and interpolators are built once, when the file is loaded
     E = [7, 8, 9, 10, 12.5, 15, 17, 20, 30, 50]
     s = [.2, 2, 4.5, 25, 32, 22.5, 18.5, 13, 8, 3] .* 1e-22
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), E; extrapolation = ExtrapolationType.Extension)(Ep[Ep .< E[end]]);
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
-    cross_section = exp.(cross_section)
-    cross_section[.!isfinite.(cross_section)] .= 0
+    itp_1 = PCHIPInterpolation(log.(s), E; extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_N2b3pg(Ep)
+        cross_section = [
+            itp_1(Ep[Ep .< E[end]]);
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
+        cross_section = exp.(cross_section)
+        cross_section[.!isfinite.(cross_section)] .= 0
 
-    cross_section_temp = similar(Ep)
-    for ie in eachindex(Ep)
-        if Ep[ie] > 7.35 && Ep[ie] < 15.52
-            cross_section_temp[ie] = (1 - 7.35 / Ep[ie]) * exp(-1139.542 + 1583.892 * log(Ep[ie]) - 844.6222 * log(Ep[ie])^2 + 198.2095 * log(Ep[ie])^3 - 17.29356 * log(Ep[ie])^4)
-        elseif Ep[ie] >= 15.52 && Ep[ie] < 43.1
-            cross_section_temp[ie] = exp(-0.9660707 - 18.27795 * log(Ep[ie]) - 5.686039 * log(Ep[ie])^2 + 4.259477 * log(Ep[ie])^3 - 0.5800993 * log(Ep[ie])^4)
-        elseif Ep[ie] >= 43.1 && Ep[ie] < 100.0
-            cross_section_temp[ie] = exp(-1087.040 + 1098.993 * log(Ep[ie]) - 429.7112 * log(Ep[ie])^2 + 74.32909 * log(Ep[ie])^3 - 4.807258 * log(Ep[ie])^4)
-        elseif Ep[ie] >= 100
-            cross_section_temp[ie] = 6.148782e-13 / Ep[ie]^3
-        else
-            cross_section_temp[ie] = 0
+        cross_section_temp = similar(Ep)
+        for ie in eachindex(Ep)
+            if Ep[ie] > 7.35 && Ep[ie] < 15.52
+                cross_section_temp[ie] = (1 - 7.35 / Ep[ie]) * exp(-1139.542 + 1583.892 * log(Ep[ie]) - 844.6222 * log(Ep[ie])^2 + 198.2095 * log(Ep[ie])^3 - 17.29356 * log(Ep[ie])^4)
+            elseif Ep[ie] >= 15.52 && Ep[ie] < 43.1
+                cross_section_temp[ie] = exp(-0.9660707 - 18.27795 * log(Ep[ie]) - 5.686039 * log(Ep[ie])^2 + 4.259477 * log(Ep[ie])^3 - 0.5800993 * log(Ep[ie])^4)
+            elseif Ep[ie] >= 43.1 && Ep[ie] < 100.0
+                cross_section_temp[ie] = exp(-1087.040 + 1098.993 * log(Ep[ie]) - 429.7112 * log(Ep[ie])^2 + 74.32909 * log(Ep[ie])^3 - 4.807258 * log(Ep[ie])^4)
+            elseif Ep[ie] >= 100
+                cross_section_temp[ie] = 6.148782e-13 / Ep[ie]^3
+            else
+                cross_section_temp[ie] = 0
+            end
         end
+
+        cross_section[Ep .> 95] = cross_section_temp[Ep .> 95] / 1e4
+        cross_section[Ep .< 7.3532] .= 0
+
+        return cross_section
     end
-
-    cross_section[Ep .> 95] = cross_section_temp[Ep .> 95] / 1e4
-    cross_section[Ep .< 7.3532] .= 0
-
-    return cross_section
 end
 
-function e_N2w3du(Ep)
-    cross_section_temp = similar(Ep)
-
-    for ie in eachindex(Ep)
-        if Ep[ie] > 7.36 && Ep[ie] < 100
-            cross_section_temp[ie] = (1 - 7.36 / Ep[ie]) * exp(-275.1462 + 274.0435 * log(Ep[ie]) - 116.3761 * log(Ep[ie])^2 + 21.57467 * log(Ep[ie])^3 - 1.484377 * log(Ep[ie])^4)
-        elseif Ep[ie] >= 100
-            cross_section_temp[ie] = 7.036322e-13 / Ep[ie]^3
-        else
-            cross_section_temp[ie] = 0
-        end
-    end
-
+let   # e_N2w3du: data and interpolators are built once, when the file is loaded
     E = [7, 8, 9, 10, 12.5, 15, 17, 20, 30, 50]
     s = [.2, 2, 4.5, 7.5, 24.5, 33, 34, 31, 7, 2.2] .* 1e-22
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), E; extrapolation = ExtrapolationType.Extension)(Ep[Ep .< E[end]]);
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
-    cross_section = exp.(cross_section)
-    cross_section[.!isfinite.(cross_section)] .= 0
+    itp_1 = PCHIPInterpolation(log.(s), E; extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_N2w3du(Ep)
+        cross_section_temp = similar(Ep)
 
-    cross_section[Ep .< 7.3622] .= 0
-    cross_section[Ep .> 28.25] = cross_section_temp[Ep .> 28.25] / 1e4
+        for ie in eachindex(Ep)
+            if Ep[ie] > 7.36 && Ep[ie] < 100
+                cross_section_temp[ie] = (1 - 7.36 / Ep[ie]) * exp(-275.1462 + 274.0435 * log(Ep[ie]) - 116.3761 * log(Ep[ie])^2 + 21.57467 * log(Ep[ie])^3 - 1.484377 * log(Ep[ie])^4)
+            elseif Ep[ie] >= 100
+                cross_section_temp[ie] = 7.036322e-13 / Ep[ie]^3
+            else
+                cross_section_temp[ie] = 0
+            end
+        end
 
-    return cross_section
+        cross_section = [
+            itp_1(Ep[Ep .< E[end]]);
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
+        cross_section = exp.(cross_section)
+        cross_section[.!isfinite.(cross_section)] .= 0
+
+        cross_section[Ep .< 7.3622] .= 0
+        cross_section[Ep .> 28.25] = cross_section_temp[Ep .> 28.25] / 1e4
+
+        return cross_section
+    end
 end
 
-function e_N2bp3sum(Ep)
-    cross_section_temp = similar(Ep)
-
-    for ie in eachindex(Ep)
-        if Ep[ie] > 8.16 && Ep[ie] < 29.55
-            cross_section_temp[ie] = (1 - 8.16 / Ep[ie]) * exp(-667.3893 + 764.3953 * log(Ep[ie]) - 346.0872 * log(Ep[ie])^2 + 69.19737 * log(Ep[ie])^3 - 5.167390 * log(Ep[ie])^4)
-        elseif Ep[ie] >= 29.55 && Ep[ie] < 100
-            cross_section_temp[ie] = exp(-34.27635 + 0.0 * log(Ep[ie]) - 1.745869 * log(Ep[ie])^2 + 0.5473512 * log(Ep[ie])^3 - 0.0553294 * log(Ep[ie])^4)
-        elseif Ep[ie] >= 100
-            cross_section_temp[ie] = 2.77e-13 / Ep[ie]^3
-        else
-            cross_section_temp[ie] = 0
-        end
-    end
-
+let   # e_N2bp3sum: data and interpolators are built once, when the file is loaded
     E = [8.1647, 12, 15, 18, 20, 30, 50]
     s = [.0001, 8, 13, 8, 4, 3, 2] .* 1e-22
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), E; extrapolation = ExtrapolationType.Extension)(Ep[Ep .< E[end]]);
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
-    cross_section = exp.(cross_section)
-    cross_section[.!isfinite.(cross_section)] .= 0
+    itp_1 = PCHIPInterpolation(log.(s), E; extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_N2bp3sum(Ep)
+        cross_section_temp = similar(Ep)
 
-    cross_section[Ep .< 8.1647] .= 0
-    cross_section[Ep .> 30] = cross_section_temp[Ep .> 30] / 1e4
+        for ie in eachindex(Ep)
+            if Ep[ie] > 8.16 && Ep[ie] < 29.55
+                cross_section_temp[ie] = (1 - 8.16 / Ep[ie]) * exp(-667.3893 + 764.3953 * log(Ep[ie]) - 346.0872 * log(Ep[ie])^2 + 69.19737 * log(Ep[ie])^3 - 5.167390 * log(Ep[ie])^4)
+            elseif Ep[ie] >= 29.55 && Ep[ie] < 100
+                cross_section_temp[ie] = exp(-34.27635 + 0.0 * log(Ep[ie]) - 1.745869 * log(Ep[ie])^2 + 0.5473512 * log(Ep[ie])^3 - 0.0553294 * log(Ep[ie])^4)
+            elseif Ep[ie] >= 100
+                cross_section_temp[ie] = 2.77e-13 / Ep[ie]^3
+            else
+                cross_section_temp[ie] = 0
+            end
+        end
 
-    return cross_section
+        cross_section = [
+            itp_1(Ep[Ep .< E[end]]);
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
+        cross_section = exp.(cross_section)
+        cross_section[.!isfinite.(cross_section)] .= 0
+
+        cross_section[Ep .< 8.1647] .= 0
+        cross_section[Ep .> 30] = cross_section_temp[Ep .> 30] / 1e4
+
+        return cross_section
+    end
 end
 
-function e_N2ap1sum(Ep)
-    cross_section_temp = similar(Ep)
-
-    for ie in eachindex(Ep)
-        if Ep[ie] > 8.4 && Ep[ie] < 29.937
-            cross_section_temp[ie] = (1 - 8.4 / Ep[ie]) * exp(-2652.316 + 3473.205 * log(Ep[ie]) - 1723.654 * log(Ep[ie])^2 + 378.6041 * log(Ep[ie])^3 - 31.07141 * log(Ep[ie])^4)
-        elseif Ep[ie] >= 29.937 && Ep[ie] < 100
-            cross_section_temp[ie] = exp(-436.8312 + 412.7602 * log(Ep[ie]) - 159.5703 * log(Ep[ie])^2 + 27.18180 * log(Ep[ie])^3 - 1.728542 * log(Ep[ie])^4)
-        elseif Ep[ie] >= 100
-            cross_section_temp[ie] = 2.495837e-17 / Ep[ie]
-        else
-            cross_section_temp[ie] = 0
-        end
-    end
-
+let   # e_N2ap1sum: data and interpolators are built once, when the file is loaded
     E = [8.3987, 15, 18, 20, 30, 50]
     s = [.0001, 11, 5, 3.5, 2, .8] .* 1e-22
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), E; extrapolation = ExtrapolationType.Extension)(Ep[Ep .< E[end]]);
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
-    cross_section = exp.(cross_section)
-    cross_section[.!isfinite.(cross_section)] .= 0
+    itp_1 = PCHIPInterpolation(log.(s), E; extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_N2ap1sum(Ep)
+        cross_section_temp = similar(Ep)
 
-    cross_section[Ep .< 8.3987] .= 0
-    cross_section[Ep .> 45] = cross_section_temp[Ep .> 45] / 1e4
+        for ie in eachindex(Ep)
+            if Ep[ie] > 8.4 && Ep[ie] < 29.937
+                cross_section_temp[ie] = (1 - 8.4 / Ep[ie]) * exp(-2652.316 + 3473.205 * log(Ep[ie]) - 1723.654 * log(Ep[ie])^2 + 378.6041 * log(Ep[ie])^3 - 31.07141 * log(Ep[ie])^4)
+            elseif Ep[ie] >= 29.937 && Ep[ie] < 100
+                cross_section_temp[ie] = exp(-436.8312 + 412.7602 * log(Ep[ie]) - 159.5703 * log(Ep[ie])^2 + 27.18180 * log(Ep[ie])^3 - 1.728542 * log(Ep[ie])^4)
+            elseif Ep[ie] >= 100
+                cross_section_temp[ie] = 2.495837e-17 / Ep[ie]
+            else
+                cross_section_temp[ie] = 0
+            end
+        end
 
-    return cross_section
+        cross_section = [
+            itp_1(Ep[Ep .< E[end]]);
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
+        cross_section = exp.(cross_section)
+        cross_section[.!isfinite.(cross_section)] .= 0
+
+        cross_section[Ep .< 8.3987] .= 0
+        cross_section[Ep .> 45] = cross_section_temp[Ep .> 45] / 1e4
+
+        return cross_section
+    end
 end
 
-function e_N2w1du(Ep)
-    cross_section_temp = similar(Ep)
-
-    for ie in eachindex(Ep)
-        if Ep[ie] > 8.89 && Ep[ie] < 20.487
-            cross_section_temp[ie] = (1 - 8.89 / Ep[ie]) * exp(-5231.492 + 7031.762 * log(Ep[ie]) - 3566.315 * log(Ep[ie])^2 + 802.9877 * log(Ep[ie])^3 - 67.74330 * log(Ep[ie])^4)
-        elseif Ep[ie] >= 20.487 && Ep[ie] < 100
-            cross_section_temp[ie] = exp(-131.5858 + 104.4165 * log(Ep[ie]) - 43.27655 * log(Ep[ie])^2 + 7.735902 * log(Ep[ie])^3 - 0.5085983 * log(Ep[ie])^4)
-        elseif Ep[ie] >= 100
-            cross_section_temp[ie] = 7.415168e-17 / Ep[ie]
-        else
-            cross_section_temp[ie] = 0
-        end
-    end
-
+let   # e_N2w1du: data and interpolators are built once, when the file is loaded
     E = [8.8895, 12, 15, 17, 20, 30, 50]
     s = [.0001, 12, 9.5, 7, 3, 1.75, 0.7] .* 1e-22
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), E; extrapolation = ExtrapolationType.Extension)(Ep[Ep .< E[end]]);
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
-    cross_section = exp.(cross_section)
-    cross_section[.!isfinite.(cross_section)] .= 0
+    itp_1 = PCHIPInterpolation(log.(s), E; extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_N2w1du(Ep)
+        cross_section_temp = similar(Ep)
 
-    cross_section[Ep .< 8.8895] .= 0
-    cross_section[30 .<= Ep .< 35] = (cross_section[30 .<= Ep .< 35] * 2 / 3 + cross_section_temp[30 .<= Ep .< 35] * 1 / 3 / 1e4)
-    cross_section[35 .<= Ep .< 40] = (cross_section[35 .<= Ep .< 40] * 2 / 3 + cross_section_temp[35 .<= Ep .< 40] * 1 / 3 / 1e4)
-    cross_section[40 .<= Ep] = cross_section_temp[40 .<= Ep] / 1e4
+        for ie in eachindex(Ep)
+            if Ep[ie] > 8.89 && Ep[ie] < 20.487
+                cross_section_temp[ie] = (1 - 8.89 / Ep[ie]) * exp(-5231.492 + 7031.762 * log(Ep[ie]) - 3566.315 * log(Ep[ie])^2 + 802.9877 * log(Ep[ie])^3 - 67.74330 * log(Ep[ie])^4)
+            elseif Ep[ie] >= 20.487 && Ep[ie] < 100
+                cross_section_temp[ie] = exp(-131.5858 + 104.4165 * log(Ep[ie]) - 43.27655 * log(Ep[ie])^2 + 7.735902 * log(Ep[ie])^3 - 0.5085983 * log(Ep[ie])^4)
+            elseif Ep[ie] >= 100
+                cross_section_temp[ie] = 7.415168e-17 / Ep[ie]
+            else
+                cross_section_temp[ie] = 0
+            end
+        end
 
-    return cross_section
+        cross_section = [
+            itp_1(Ep[Ep .< E[end]]);
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
+        cross_section = exp.(cross_section)
+        cross_section[.!isfinite.(cross_section)] .= 0
+
+        cross_section[Ep .< 8.8895] .= 0
+        cross_section[30 .<= Ep .< 35] = (cross_section[30 .<= Ep .< 35] * 2 / 3 + cross_section_temp[30 .<= Ep .< 35] * 1 / 3 / 1e4)
+        cross_section[35 .<= Ep .< 40] = (cross_section[35 .<= Ep .< 40] * 2 / 3 + cross_section_temp[35 .<= Ep .< 40] * 1 / 3 / 1e4)
+        cross_section[40 .<= Ep] = cross_section_temp[40 .<= Ep] / 1e4
+
+        return cross_section
+    end
 end
 
 function e_N2e3sgp(Ep)
@@ -547,64 +607,72 @@ function e_N2ab1sgp(Ep)
     return cross_section
 end
 
-function e_N2a1pg(Ep)
-    cross_section_temp = zeros(length(Ep))
-
-    for ie in eachindex(Ep)
-        if Ep[ie] > 8.55 && Ep[ie] < 100.0
-            cross_section_temp[ie] = (1 - 8.55 / Ep[ie]) * exp(-108.6546 + 73.07788 * log(Ep[ie]) - 27.46333 * log(Ep[ie])^2 + 4.465812 * log(Ep[ie])^3 - 0.2689957 * log(Ep[ie])^4)
-        elseif Ep[ie] >= 100.0
-            cross_section_temp[ie] = 7.207318e-16 / Ep[ie]
-        else
-            cross_section_temp[ie] = 0
-        end
-    end
-
+let   # e_N2a1pg: data and interpolators are built once, when the file is loaded
     E = [10, 12.5, 15, 16.25, 17.5, 20, 22.0, 30.0, 35.0, 40.0, 50, 60, 75, 90, 100]
     s = [0.42, 2.29, 3.67, 4, 3.67, 3.08, 2.67, 2.12, 1.67, 1.5, 1.17, 0.83, 0.75, 0.57, 0.5] .* 1e-21
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), E; extrapolation = ExtrapolationType.Extension)(Ep[Ep .< E[end]]);
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
-    cross_section = exp.(cross_section)
-    cross_section[.!isfinite.(cross_section)] .= 0
+    itp_1 = PCHIPInterpolation(log.(s), E; extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_N2a1pg(Ep)
+        cross_section_temp = zeros(length(Ep))
 
-    cross_section[Ep .< 8.5489] .= 0
-    cross_section[Ep .> 31.25] = cross_section_temp[Ep .> 31.25] / 1e4
+        for ie in eachindex(Ep)
+            if Ep[ie] > 8.55 && Ep[ie] < 100.0
+                cross_section_temp[ie] = (1 - 8.55 / Ep[ie]) * exp(-108.6546 + 73.07788 * log(Ep[ie]) - 27.46333 * log(Ep[ie])^2 + 4.465812 * log(Ep[ie])^3 - 0.2689957 * log(Ep[ie])^4)
+            elseif Ep[ie] >= 100.0
+                cross_section_temp[ie] = 7.207318e-16 / Ep[ie]
+            else
+                cross_section_temp[ie] = 0
+            end
+        end
 
-    return cross_section
+        cross_section = [
+            itp_1(Ep[Ep .< E[end]]);
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
+        cross_section = exp.(cross_section)
+        cross_section[.!isfinite.(cross_section)] .= 0
+
+        cross_section[Ep .< 8.5489] .= 0
+        cross_section[Ep .> 31.25] = cross_section_temp[Ep .> 31.25] / 1e4
+
+        return cross_section
+    end
 end
 
-function e_N2c3pu(Ep)
-    cross_section_temp = similar(Ep)
-
-    for ie in eachindex(Ep)
-        if Ep[ie] > 11.03 && Ep[ie] < 20.169
-           cross_section_temp[ie] = (1 - 11.03 / Ep[ie]) * exp(-9134.460 + 12303.41 * log(Ep[ie]) - 6226.840 * log(Ep[ie])^2 + 1397.931 * log(Ep[ie])^3 - 117.4893 * log(Ep[ie])^4)
-        elseif Ep[ie] >= 20.169 && Ep[ie] < 100
-           cross_section_temp[ie] = exp(-145.6415 + 117.1985 * log(Ep[ie]) - 47.66838 * log(Ep[ie])^2 + 8.547379 * log(Ep[ie])^3 - 0.5779936 * log(Ep[ie])^4)
-        elseif Ep[ie] >= 100
-           cross_section_temp[ie] = 5.5409940e-13 / Ep[ie]^3
-        else
-           cross_section_temp[ie] = 0
-        end
-    end
-
+let   # e_N2c3pu: data and interpolators are built once, when the file is loaded
     E = [12.1, 12.67, 13.33, 13.5, 15, 17, 20, 30, 50]
     s = [0.5, 1, 2, 3, 3.75, 2.05, 1.44, 0.54, 0.21] .* 1e-21
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), E; extrapolation = ExtrapolationType.Extension)(Ep[Ep .< E[end]]);
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
-    cross_section = exp.(cross_section)
-    cross_section[.!isfinite.(cross_section)] .= 0
+    itp_1 = PCHIPInterpolation(log.(s), E; extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_N2c3pu(Ep)
+        cross_section_temp = similar(Ep)
 
-    cross_section[Ep .< 11.032] .= 0
-    cross_section[Ep .> 24.4] = cross_section_temp[Ep .> 24.4] / 1e4
+        for ie in eachindex(Ep)
+            if Ep[ie] > 11.03 && Ep[ie] < 20.169
+               cross_section_temp[ie] = (1 - 11.03 / Ep[ie]) * exp(-9134.460 + 12303.41 * log(Ep[ie]) - 6226.840 * log(Ep[ie])^2 + 1397.931 * log(Ep[ie])^3 - 117.4893 * log(Ep[ie])^4)
+            elseif Ep[ie] >= 20.169 && Ep[ie] < 100
+               cross_section_temp[ie] = exp(-145.6415 + 117.1985 * log(Ep[ie]) - 47.66838 * log(Ep[ie])^2 + 8.547379 * log(Ep[ie])^3 - 0.5779936 * log(Ep[ie])^4)
+            elseif Ep[ie] >= 100
+               cross_section_temp[ie] = 5.5409940e-13 / Ep[ie]^3
+            else
+               cross_section_temp[ie] = 0
+            end
+        end
 
-    return cross_section
+        cross_section = [
+            itp_1(Ep[Ep .< E[end]]);
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
+        cross_section = exp.(cross_section)
+        cross_section[.!isfinite.(cross_section)] .= 0
+
+        cross_section[Ep .< 11.032] .= 0
+        cross_section[Ep .> 24.4] = cross_section_temp[Ep .> 24.4] / 1e4
+
+        return cross_section
+    end
 end
 
 function e_N2bp1sup(Ep)
@@ -759,24 +827,28 @@ function e_N2o1pu(Ep)
     return cross_section
 end
 
-function e_N2dissociation(Ep)
+let   # e_N2dissociation: data and interpolators are built once, when the file is loaded
     E = [20, 23.6, 27.8, 35, 45, 55, 65, 80, 96, 110, 125, 148, 170, 195, 245, 295, 2985.1, 49183, 55306]
     s = [0.87, 1.13, 1.39, 1.54, 1.7, 1.87, 1.87, 2.04, 2.07, 1.96, 1.9, 1.87, 1.78, 1.74, 1.57, 1.48, 5.0198e-1/3, 4.5953e-2/3, 4.47e-2/3] * 1e-20
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), E; extrapolation = ExtrapolationType.Extension)(Ep[Ep .< E[end]]);
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
-    cross_section = exp.(cross_section)
-    cross_section[.!isfinite.(cross_section)] .= 0
+    itp_1 = PCHIPInterpolation(log.(s), E; extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_N2dissociation(Ep)
+        cross_section = [
+            itp_1(Ep[Ep .< E[end]]);
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
+        cross_section = exp.(cross_section)
+        cross_section[.!isfinite.(cross_section)] .= 0
 
-    # Arbitrary correction of diss-cross-section
-    correction_factor = 0.3 .+ 0.7 ./ (1 .+ exp.((Ep .- 120) ./ 20))
-    cross_section = cross_section .* correction_factor
+        # Arbitrary correction of diss-cross-section
+        correction_factor = 0.3 .+ 0.7 ./ (1 .+ exp.((Ep .- 120) ./ 20))
+        cross_section = cross_section .* correction_factor
 
-    cross_section[Ep .< 20.6] .= 0
+        cross_section[Ep .< 20.6] .= 0
 
-    return cross_section
+        return cross_section
+    end
 end
 
 function e_N2ionx2sgp(Ep)

@@ -66,22 +66,26 @@ function e_O3s5S0(Ep)
     return cross_section ./ 1e4
 end
 
-function e_O3s3S0(Ep)
+let   # e_O3s3S0: data and interpolators are built once, when the file is loaded
     # e_O3s3S0 - electron excitation cross section (m^2)
     # Ep electron energy (eV)
     s = [4, 9.83, 10.67, 11.17, 8.67, 7.9, 6.33, 5.67, 4.27] .* 1e-22
     E = [9.6, 13.33, 16.667, 20, 30, 50, 100, 150, 200]
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
-    cross_section = exp.(cross_section)
-    cross_section[.!isfinite.(cross_section)] .= 0
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_O3s3S0(Ep)
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
+        cross_section = exp.(cross_section)
+        cross_section[.!isfinite.(cross_section)] .= 0
 
-    cross_section[Ep .< 9.521] .= 0
+        cross_section[Ep .< 9.521] .= 0
 
-    return cross_section
+        return cross_section
+    end
 end
 
 function e_O3p5P(Ep)
@@ -102,41 +106,48 @@ function e_O3p5P(Ep)
     return cross_section ./ 1e4
 end
 
-function e_O3sp3D0(Ep)
+let   # e_O3sp3D0: data and interpolators are built once, when the file is loaded
     # e_O3sp3D0 - electron excitation cross section (m^2)
     # Ep electron energy (eV)
     s = [3, 5.5, 5, 5.8, 4.5, 4, 2.5] .* 1e-22
     E = [12.6, 20, 30, 50, 100, 150, 200]
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
-    cross_section = exp.(cross_section)
-    cross_section[.!isfinite.(cross_section)] .= 0
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_O3sp3D0(Ep)
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
+        cross_section = exp.(cross_section)
+        cross_section[.!isfinite.(cross_section)] .= 0
 
-    cross_section[Ep .< 12.54] .= 0
+        cross_section[Ep .< 12.54] .= 0
 
-    return cross_section
+        return cross_section
+    end
 end
 
-function e_O3p3P(Ep)
+let   # e_O3p3P: data and interpolators are built once, when the file is loaded
     # e_O3p3P - electron excitation cross section (m^2)
     # Ep electron energy (eV)
     s = [5.1, 7.8, 4, 2.9, 1.1] .* 1e-22
     E = [13.5, 20, 30, 50, 100]
 
-    cross_section = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .<= 60]))
-    cross_section = exp.(cross_section)
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    global function e_O3p3P(Ep)
+        cross_section = itp_1(log.(Ep[Ep .<= 60]))
+        cross_section = exp.(cross_section)
 
-    if any(Ep .> 60)
-        cross_section = [cross_section; e_O3p3P([59.9]) .* 60 ./ log(60) .* log.(Ep[Ep .> 60]) ./ Ep[Ep .> 60]]
+        if any(Ep .> 60)
+            cross_section = [cross_section; e_O3p3P([59.9]) .* 60 ./ log(60) .* log.(Ep[Ep .> 60]) ./ Ep[Ep .> 60]]
+        end
+
+        cross_section[.!isfinite.(cross_section)] .= 0
+        cross_section[Ep .< 10.99] .= 0
+
+        return cross_section
     end
-
-    cross_section[.!isfinite.(cross_section)] .= 0
-    cross_section[Ep .< 10.99] .= 0
-
-    return cross_section
 end
 
 function e_Oion4S0(Ep)

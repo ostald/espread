@@ -1,6 +1,6 @@
 using DataInterpolations: LinearInterpolation, PCHIPInterpolation, ExtrapolationType
 
-function e_Heelastic(Ep)
+let   # e_Heelastic: data and interpolators are built once, when the file is loaded
     E=[5.000E-02,   1.500E-01,   2.500E-01,   3.500E-01,   4.500E-01,
        5.500E-01,   6.500E-01,   7.500E-01,   8.500E-01,   9.500E-01,
        1.100E+00,   1.300E+00,   1.500E+00,   1.700E+00,   1.900E+00,
@@ -32,32 +32,37 @@ function e_Heelastic(Ep)
        3.557E-17,   2.584E-17,   1.915E-17,   1.431E-17,   1.090E-17,
        7.885E-18,   5.563E-18,   3.746E-18,   2.637E-18,   1.802E-18,
        1.250E-18,   8.450E-19,   5.820E-19,   3.910E-19,] #		<Cross ,unit="cm2" uncertainty="30%">
-    #	<Source type="review">Strickland 1989</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
-    # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_Heelastic(Ep)
+        #	<Source type="review">Strickland 1989</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
+        # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
+
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
     
-    cross_section = exp.(cross_section)
+        cross_section = exp.(cross_section)
 
-    cross_section[.!isfinite.(cross_section)] .= 0
+        cross_section[.!isfinite.(cross_section)] .= 0
     
-    cross_section = cross_section / 1e4
+        cross_section = cross_section / 1e4
 
 
-    cross_section[Ep .< 5e-2] .= 0
+        cross_section[Ep .< 5e-2] .= 0
     
-    #f, a, sc = scatter(log10.(E), log10.(Xs))
-    #Ep = logrange(1e-2, 1e5, 800)
-    #lines!(a, log10.(Ep), log10.(cross_section))
+        #f, a, sc = scatter(log10.(E), log10.(Xs))
+        #Ep = logrange(1e-2, 1e5, 800)
+        #lines!(a, log10.(Ep), log10.(cross_section))
 
-    return cross_section
+        return cross_section
+    end
 end
 
 
-function e_He2St(Ep)
+let   # e_He2St: data and interpolators are built once, when the file is loaded
     E = [
     2.049E+01, 2.203E+01, 2.369E+01, 2.652E+01, 2.829E+01, 3.066E+01, 3.297E+01,
     3.297E+01, 3.516E+01, 3.781E+01, 3.781E+01, 4.301E+01, 4.588E+01, 5.013E+01,
@@ -85,32 +90,37 @@ function e_He2St(Ep)
     6.305E-23, 5.365E-23, 4.949E-23, 4.211E-23, 3.488E-23, 2.738E-23, 2.268E-23,
     1.829E-23, 1.515E-23, 1.289E-23, 9.084E-24, 7.729E-24, 6.402E-24, 5.303E-24,
     4.052E-24, 3.356E-24, 2.856E-24, 1.457E-24, 1.240E-24] #			<Cross unit="cm2" uncertainty="15%" fact="1">
-    #			<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
-    # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
-    
-    #		<Process name="He+e -> He(2St)" electrons="0" threshold="19.847">
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_He2St(Ep)
+        #			<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
+        # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
     
-    cross_section = exp.(cross_section)
+        #		<Process name="He+e -> He(2St)" electrons="0" threshold="19.847">
 
-    cross_section[.!isfinite.(cross_section)] .= 0
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
     
-    cross_section = cross_section / 1e4
+        cross_section = exp.(cross_section)
 
-    cross_section[Ep .< 19.847] .= 0
+        cross_section[.!isfinite.(cross_section)] .= 0
     
-    #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
-    #Ep = logrange(1e-2, 1e5, 800)
-    #lines!(a, Ep, cross_section)
+        cross_section = cross_section / 1e4
 
-    return cross_section
+        cross_section[Ep .< 19.847] .= 0
+    
+        #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
+        #Ep = logrange(1e-2, 1e5, 800)
+        #lines!(a, Ep, cross_section)
+
+        return cross_section
+    end
 end
 
-function e_He2Ss(Ep)
+let   # e_He2Ss: data and interpolators are built once, when the file is loaded
     E = [
     2.091E+01, 2.253E+01, 2.428E+01, 2.616E+01, 2.793E+01, 2.982E+01, 3.213E+01,
     3.430E+01, 3.766E+01, 3.909E+01, 4.455E+01, 5.125E+01, 5.951E+01, 6.782E+01,
@@ -130,32 +140,37 @@ function e_He2Ss(Ep)
     1.284E-19, 1.142E-19, 9.922E-20, 8.826E-20, 7.669E-20, 6.822E-20, 5.790E-20,
     5.151E-20, 4.582E-20, 3.981E-20, 3.459E-20, 3.006E-20, 2.674E-20, 2.323E-20,
     2.019E-20, 1.796E-20, 1.560E-20, 1.356E-20, 1.178E-20] #<Cross unit="cm2" uncertainty="15%" fact="1">
-    # <Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
-    # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
-    
-    #			<Process name="He+e -> He(2Ss)" electrons="0" threshold="20.63">
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
-    
-    cross_section = exp.(cross_section)
 
-    cross_section[.!isfinite.(cross_section)] .= 0
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_He2Ss(Ep)
+        # <Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
+        # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
     
-    cross_section = cross_section / 1e4
-
-    cross_section[Ep .< 20.63] .= 0
+        #			<Process name="He+e -> He(2Ss)" electrons="0" threshold="20.63">
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
     
-    #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
-    #Ep = logrange(1e-2, 1e5, 800)
-    #lines!(a, Ep, cross_section)
+        cross_section = exp.(cross_section)
 
-    return cross_section
+        cross_section[.!isfinite.(cross_section)] .= 0
+    
+        cross_section = cross_section / 1e4
+
+        cross_section[Ep .< 20.63] .= 0
+    
+        #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
+        #Ep = logrange(1e-2, 1e5, 800)
+        #lines!(a, Ep, cross_section)
+
+        return cross_section
+    end
 end
 
 
-function e_He2Pt(Ep)
+let   # e_He2Pt: data and interpolators are built once, when the file is loaded
     E = [
     2.116E+01, 2.168E+01, 2.239E+01, 2.388E+01, 2.652E+01, 2.993E+01, 3.405E+01,
     3.781E+01, 4.233E+01, 4.777E+01, 5.304E+01, 5.843E+01, 6.541E+01, 7.205E+01,
@@ -176,35 +191,39 @@ function e_He2Pt(Ep)
     1.080E-22, 8.032E-23, 6.137E-23, 4.565E-23, 3.488E-23, 2.594E-23, 1.982E-23,
     1.474E-23, 1.097E-23, 8.157E-24, 6.402E-24, 4.892E-24, 3.639E-24, 2.706E-24,
     2.124E-24, 1.580E-24, 1.175E-24] #			<Cross unit="cm2" uncertainty="15%" fact="1">
-    
-    #			<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
-    # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
-    
-    #		<Process name="He+e -> He(2Pt)" electrons="0" threshold="20.993">
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_He2Pt(Ep)
+        #			<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
+        # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
     
-    cross_section = exp.(cross_section)
+        #		<Process name="He+e -> He(2Pt)" electrons="0" threshold="20.993">
 
-    cross_section[.!isfinite.(cross_section)] .= 0
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
     
-    cross_section = cross_section / 1e4
+        cross_section = exp.(cross_section)
 
-    cross_section[Ep .< 20.993] .= 0
+        cross_section[.!isfinite.(cross_section)] .= 0
     
-    #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
-    #Ep = logrange(1e-2, 1e5, 800)
-    #lines!(a, Ep, cross_section)
+        cross_section = cross_section / 1e4
 
-    return cross_section
+        cross_section[Ep .< 20.993] .= 0
+    
+        #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
+        #Ep = logrange(1e-2, 1e5, 800)
+        #lines!(a, Ep, cross_section)
+
+        return cross_section
+    end
 end
 
 
 
-function e_He2Ps(Ep)
+let   # e_He2Ps: data and interpolators are built once, when the file is loaded
     E = [
     2.152E+01, 2.172E+01, 2.193E+01, 2.213E+01, 2.255E+01, 2.319E+01, 2.408E+01,
     2.523E+01, 2.693E+01, 2.876E+01, 3.128E+01, 3.339E+01, 3.633E+01, 3.951E+01,
@@ -223,33 +242,38 @@ function e_He2Ps(Ep)
     2.632E-18, 2.454E-18, 2.132E-18, 1.853E-18, 1.536E-18, 1.335E-18, 1.133E-18,
     9.845E-19, 8.555E-19, 6.929E-19, 5.882E-19, 5.111E-19, 4.338E-19, 3.682E-19,
     3.353E-19, 2.982E-19]#			<Cross, unit="cm2", uncertainty="15%", fact="1">
-    #			<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
-    # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
 
-    #<Process name="He+e -> He(2Ps)" electrons="0" threshold="21.247">
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_He2Ps(Ep)
+        #			<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
+        # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
+        #<Process name="He+e -> He(2Ps)" electrons="0" threshold="21.247">
+
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
     
-    cross_section = exp.(cross_section)
+        cross_section = exp.(cross_section)
 
-    cross_section[.!isfinite.(cross_section)] .= 0
+        cross_section[.!isfinite.(cross_section)] .= 0
     
-    cross_section = cross_section / 1e4
+        cross_section = cross_section / 1e4
 
-    cross_section[Ep .< 21.247] .= 0
+        cross_section[Ep .< 21.247] .= 0
     
-    #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
-    #Ep = logrange(1e-2, 1e5, 800)
-    #lines!(a, Ep, cross_section)
+        #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
+        #Ep = logrange(1e-2, 1e5, 800)
+        #lines!(a, Ep, cross_section)
 
-    return cross_section
+        return cross_section
+    end
 end
 
 
-function e_He3St(Ep)
+let   # e_He3St: data and interpolators are built once, when the file is loaded
     E =[
     2.294E+01, 2.427E+01, 2.610E+01, 2.806E+01, 3.350E+01, 3.602E+01, 3.842E+01,
     4.407E+01, 4.700E+01, 5.054E+01, 5.347E+01, 5.703E+01, 6.034E+01, 6.436E+01,
@@ -272,32 +296,37 @@ function e_He3St(Ep)
     2.738E-23, 2.268E-23, 1.829E-23, 1.556E-23, 1.289E-23, 1.068E-23, 9.084E-24,
     7.729E-24, 6.402E-24, 5.448E-24, 4.513E-24, 4.052E-24, 3.356E-24, 3.096E-24,
     2.635E-24, 2.182E-24, 1.857E-24, 1.580E-24, 1.309E-24, 1.084E-24]
-    #			<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
-    # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
 
-    #     <Process name="He+e -> He(3St)" electrons="0" threshold="22.749">
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_He3St(Ep)
+        #			<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
+        # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
+        #     <Process name="He+e -> He(3St)" electrons="0" threshold="22.749">
+
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
     
-    cross_section = exp.(cross_section)
+        cross_section = exp.(cross_section)
 
-    cross_section[.!isfinite.(cross_section)] .= 0
+        cross_section[.!isfinite.(cross_section)] .= 0
     
-    cross_section = cross_section / 1e4
+        cross_section = cross_section / 1e4
 
-    cross_section[Ep .< 22.749] .= 0
+        cross_section[Ep .< 22.749] .= 0
     
-    #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
-    #Ep = logrange(1e-2, 1e5, 800)
-    #lines!(a, Ep, cross_section)
+        #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
+        #Ep = logrange(1e-2, 1e5, 800)
+        #lines!(a, Ep, cross_section)
 
-    return cross_section
-end		
+        return cross_section
+    end
+end
 
-function e_He3Ss(Ep)
+let   # e_He3Ss: data and interpolators are built once, when the file is loaded
     E = [
     2.339E+01, 2.568E+01, 2.716E+01, 2.982E+01, 3.304E+01, 3.628E+01, 3.983E+01,
     4.292E+01, 4.668E+01, 5.077E+01, 5.574E+01, 6.235E+01, 7.106E+01, 7.801E+01,
@@ -320,33 +349,38 @@ function e_He3Ss(Ep)
     1.838E-20, 1.714E-20, 1.597E-20, 1.421E-20, 1.324E-20, 1.206E-20, 1.124E-20,
     9.106E-21, 8.488E-21, 7.550E-21, 6.875E-21, 6.561E-21, 6.116E-21, 4.617E-21,
     4.304E-21, 3.919E-21, 3.654E-21, 3.327E-21, 3.029E-21, 2.759E-21, 2.571E-21]
-    #			<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
-    # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
 
-    #<Process name="He+e -> He(3Ss)" electrons="0" threshold="22.951">
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_He3Ss(Ep)
+        #			<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
+        # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
+        #<Process name="He+e -> He(3Ss)" electrons="0" threshold="22.951">
+
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
     
-    cross_section = exp.(cross_section)
+        cross_section = exp.(cross_section)
 
-    cross_section[.!isfinite.(cross_section)] .= 0
+        cross_section[.!isfinite.(cross_section)] .= 0
     
-    cross_section = cross_section / 1e4
+        cross_section = cross_section / 1e4
 
-    cross_section[Ep .< 22.951] .= 0
+        cross_section[Ep .< 22.951] .= 0
     
-    #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
-    #Ep = logrange(1e-2, 1e5, 800)
-    #lines!(a, Ep, cross_section)
+        #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
+        #Ep = logrange(1e-2, 1e5, 800)
+        #lines!(a, Ep, cross_section)
 
-    return cross_section
-end		
+        return cross_section
+    end
+end
 
 
-function e_He3Pt(Ep)
+let   # e_He3Pt: data and interpolators are built once, when the file is loaded
     E = [
     2.339E+01, 2.568E+01, 2.716E+01, 2.982E+01, 3.304E+01, 3.628E+01, 3.983E+01,
     4.292E+01, 4.668E+01, 5.077E+01, 5.574E+01, 6.235E+01, 7.106E+01, 7.801E+01,
@@ -365,35 +399,40 @@ function e_He3Pt(Ep)
     7.669E-20, 6.359E-20, 5.526E-20, 5.151E-20, 4.476E-20, 4.172E-20, 3.889E-20,
     3.541E-20, 3.301E-20, 3.006E-20, 2.737E-20, 2.551E-20, 2.323E-20, 2.116E-20,
     1.838E-20, 1.714E-20, 1.597E-20] #			<Cross, unit="cm2", uncertainty="15%", fact="1">
-    #			<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
-    # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
 
-    #<Process name="He+e -> He(3Pt)" electrons="0" threshold="23.038">
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_He3Pt(Ep)
+        #			<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
+        # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
+        #<Process name="He+e -> He(3Pt)" electrons="0" threshold="23.038">
+
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
     
-    cross_section = exp.(cross_section)
+        cross_section = exp.(cross_section)
 
-    cross_section[.!isfinite.(cross_section)] .= 0
+        cross_section[.!isfinite.(cross_section)] .= 0
     
-    cross_section = cross_section / 1e4
+        cross_section = cross_section / 1e4
 
-    cross_section[Ep .< 23.038] .= 0
+        cross_section[Ep .< 23.038] .= 0
     
-    #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
-    #Ep = logrange(1e-2, 1e5, 800)
-    #lines!(a, Ep, cross_section)
-    #Ep = [23.038]
-    #scatter!(a, Ep, cross_section)
+        #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
+        #Ep = logrange(1e-2, 1e5, 800)
+        #lines!(a, Ep, cross_section)
+        #Ep = [23.038]
+        #scatter!(a, Ep, cross_section)
 
-    return cross_section
-end	
+        return cross_section
+    end
+end
 
 
-function e_He3Dt(Ep)
+let   # e_He3Dt: data and interpolators are built once, when the file is loaded
     E = [
     2.312E+01, 2.388E+01, 2.568E+01, 2.761E+01, 2.993E+01, 3.218E+01, 3.661E+01,
     3.936E+01, 4.199E+01, 4.478E+01, 4.738E+01, 5.095E+01, 5.434E+01, 5.703E+01,
@@ -416,34 +455,39 @@ function e_He3Dt(Ep)
     2.738E-23, 2.268E-23, 2.036E-23, 1.687E-23, 1.435E-23, 1.221E-23, 1.012E-23,
     8.379E-24, 7.524E-24, 6.232E-24, 4.052E-24, 3.356E-24, 2.780E-24, 2.366E-24,
     1.538E-24, 1.274E-24, 1.274E-24, 1.027E-24] #			<Cross unit="cm2" uncertainty="15%" fact="1">
-    #<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
-    # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
 
-    #<Process name="He+e -> He(3Dt)" electrons="0" threshold="23.105">
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_He3Dt(Ep)
+        #<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
+        # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
+        #<Process name="He+e -> He(3Dt)" electrons="0" threshold="23.105">
+
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
     
-    cross_section = exp.(cross_section)
+        cross_section = exp.(cross_section)
 
-    cross_section[.!isfinite.(cross_section)] .= 0
+        cross_section[.!isfinite.(cross_section)] .= 0
     
-    cross_section = cross_section / 1e4
+        cross_section = cross_section / 1e4
 
-    cross_section[Ep .< 23.105] .= 0
+        cross_section[Ep .< 23.105] .= 0
     
-    #, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
-    #p = logrange(1e-2, 1e5, 800)
-    #ines!(a, Ep, cross_section)
-    #p = [23.105]
-    #catter!(a, Ep, cross_section)
+        #, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
+        #p = logrange(1e-2, 1e5, 800)
+        #ines!(a, Ep, cross_section)
+        #p = [23.105]
+        #catter!(a, Ep, cross_section)
 
-    return cross_section
-end	
+        return cross_section
+    end
+end
 
-function e_He3Ds(Ep)
+let   # e_He3Ds: data and interpolators are built once, when the file is loaded
     E = [
     2.474E+01, 2.592E+01, 2.819E+01, 3.243E+01, 3.837E+01, 4.801E+01, 6.006E+01,
     7.376E+01, 9.058E+01, 1.123E+02, 1.379E+02, 1.693E+02, 2.041E+02, 2.507E+02,
@@ -458,44 +502,49 @@ function e_He3Ds(Ep)
     1.000E-20, 7.912E-21, 6.409E-21, 5.191E-21, 4.205E-21, 3.486E-21, 2.824E-21,
     2.287E-21, 1.853E-21, 1.536E-21, 1.244E-21, 1.008E-21, 8.357E-22, 6.769E-22,
     6.164E-22]#		<Cross unit="cm2" uncertainty="15%" fact="1">
-    #<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
-    # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
 
-    #		<Process name="He+e -> He(3Ds)" electrons="0" threshold="23.105">
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_He3Ds(Ep)
+        #<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
+        # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
+
+        #		<Process name="He+e -> He(3Ds)" electrons="0" threshold="23.105">
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
     
-    cross_section = exp.(cross_section)
+        cross_section = exp.(cross_section)
 
-    cross_section[.!isfinite.(cross_section)] .= 0
+        cross_section[.!isfinite.(cross_section)] .= 0
     
-    cross_section = cross_section / 1e4
+        cross_section = cross_section / 1e4
 
-    cross_section[Ep .< 23.105] .= 0
+        cross_section[Ep .< 23.105] .= 0
     
-    #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
-    #lines!(a, Ep, cross_section)
-    #Ep = [23.105]
-    #cross_section = [
-    #    PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-    #    LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-    #    ]
-    #
-    #cross_section = exp.(cross_section)
-    #
-    #cross_section[.!isfinite.(cross_section)] .= 0
-    #
-    #cross_section[Ep .< 23.105] .= 0
-    #scatter!(a, Ep, cross_section)
-    #Ep = logrange(1e-2, 1e5, 800)
+        #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
+        #lines!(a, Ep, cross_section)
+        #Ep = [23.105]
+        #cross_section = [
+        #    PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
+        #    LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
+        #    ]
+        #
+        #cross_section = exp.(cross_section)
+        #
+        #cross_section[.!isfinite.(cross_section)] .= 0
+        #
+        #cross_section[Ep .< 23.105] .= 0
+        #scatter!(a, Ep, cross_section)
+        #Ep = logrange(1e-2, 1e5, 800)
 
-    return cross_section
-end	
+        return cross_section
+    end
+end
 
 			
-function e_He3Ps(Ep)
+let   # e_He3Ps: data and interpolators are built once, when the file is loaded
     E = [
     2.310E+01, 2.329E+01, 2.348E+01, 2.405E+01, 2.464E+01, 2.544E+01, 2.649E+01,
     2.825E+01, 3.038E+01, 3.346E+01, 3.715E+01, 4.059E+01, 4.507E+01, 4.884E+01,
@@ -512,43 +561,48 @@ function e_He3Ps(Ep)
     1.587E-18, 1.454E-18, 1.354E-18, 1.220E-18, 1.118E-18, 1.016E-18, 9.088E-19,
     7.937E-19, 6.714E-19, 5.910E-19, 5.080E-19, 4.163E-19, 3.664E-19, 3.075E-19,
     2.560E-19, 2.236E-19, 1.922E-19, 1.733E-19, 1.562E-19, 1.431E-19, 1.290E-19]#			<Cross unit="cm2" uncertainty="15%" fact="1">
-    # <Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
-    # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
-    #  		<Process name="He+e -> He(3Ps)" electrons="0" threshold="23.118">
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
+
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_He3Ps(Ep)
+        # <Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
+        # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
+        #  		<Process name="He+e -> He(3Ps)" electrons="0" threshold="23.118">
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
     
-    cross_section = exp.(cross_section)
+        cross_section = exp.(cross_section)
 
-    cross_section[.!isfinite.(cross_section)] .= 0
+        cross_section[.!isfinite.(cross_section)] .= 0
     
-    cross_section = cross_section / 1e4
+        cross_section = cross_section / 1e4
 
-    cross_section[Ep .< 23.118] .= 0
+        cross_section[Ep .< 23.118] .= 0
     
-    #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
-    #lines!(a, Ep, cross_section)
-    #Ep = [23.118]
-    #cross_section = [
-    #    PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-    #    LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-    #    ]
-    #
-    #cross_section = exp.(cross_section)
-    #
-    #cross_section[.!isfinite.(cross_section)] .= 0
-    #
-    #cross_section[Ep .< 23.1] .= 0
-    #scatter!(a, Ep, cross_section)
-    #Ep = logrange(1e-2, 1e5, 800)
+        #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
+        #lines!(a, Ep, cross_section)
+        #Ep = [23.118]
+        #cross_section = [
+        #    PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
+        #    LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
+        #    ]
+        #
+        #cross_section = exp.(cross_section)
+        #
+        #cross_section[.!isfinite.(cross_section)] .= 0
+        #
+        #cross_section[Ep .< 23.1] .= 0
+        #scatter!(a, Ep, cross_section)
+        #Ep = logrange(1e-2, 1e5, 800)
 
-    return cross_section
-end	
+        return cross_section
+    end
+end
 
 
-function e_He4St(Ep)
+let   # e_He4St: data and interpolators are built once, when the file is loaded
     E = [
     2.427E+01, 2.610E+01, 2.829E+01, 3.066E+01, 3.297E+01, 3.545E+01, 3.812E+01,
     4.033E+01, 4.336E+01, 4.777E+01, 5.095E+01, 5.434E+01, 5.796E+01, 6.182E+01,
@@ -573,46 +627,51 @@ function e_He4St(Ep)
     2.330E-23, 1.733E-23, 1.474E-23, 1.221E-23, 9.084E-24, 7.524E-24, 6.402E-24,
     5.448E-24, 4.636E-24, 3.945E-24, 2.780E-24, 2.366E-24, 2.013E-24, 1.713E-24,
     1.713E-24, 1.457E-24, 1.274E-24, 1.084E-24] #			<Cross unit="cm2" uncertainty="15%" fact="1">
-    #<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
-    # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
-    #<Process name="He+e -> He(4St)" electrons="0" threshold="23.626">
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_He4St(Ep)
+        #<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
+        # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
+        #<Process name="He+e -> He(4St)" electrons="0" threshold="23.626">
+
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
     
-    cross_section = exp.(cross_section)
+        cross_section = exp.(cross_section)
 
-    cross_section[.!isfinite.(cross_section)] .= 0
+        cross_section[.!isfinite.(cross_section)] .= 0
     
-    cross_section = cross_section / 1e4
+        cross_section = cross_section / 1e4
 
-    cross_section[Ep .< 23.626] .= 0
+        cross_section[Ep .< 23.626] .= 0
     
-    #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
-    #lines!(a, Ep, cross_section)
-    #Ep = [23.626]
-    #cross_section = [
-    #    PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-    #    LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-    #    ]
-    #
-    #cross_section = exp.(cross_section)
-    #
-    #cross_section[.!isfinite.(cross_section)] .= 0
-    #
-    #cross_section[Ep .< 23.626] .= 0
-    #scatter!(a, Ep, cross_section)
-    #Ep = logrange(1e-2, 1e5, 800)
+        #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
+        #lines!(a, Ep, cross_section)
+        #Ep = [23.626]
+        #cross_section = [
+        #    PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
+        #    LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
+        #    ]
+        #
+        #cross_section = exp.(cross_section)
+        #
+        #cross_section[.!isfinite.(cross_section)] .= 0
+        #
+        #cross_section[Ep .< 23.626] .= 0
+        #scatter!(a, Ep, cross_section)
+        #Ep = logrange(1e-2, 1e5, 800)
 
-    return cross_section
-end	
+        return cross_section
+    end
+end
 
 
 
 	
-function e_He4Ss(Ep)
+let   # e_He4Ss: data and interpolators are built once, when the file is loaded
     E = [#		<Egrid unit="eV">
     2.317E+01, 2.474E+01, 2.819E+01, 3.243E+01, 3.696E+01, 4.373E+01, 5.030E+01,
     5.786E+01, 7.173E+01, 8.565E+01, 1.004E+02, 1.166E+02, 1.341E+02, 1.572E+02,
@@ -629,46 +688,51 @@ function e_He4Ss(Ep)
     1.454E-20,1.264E-20,1.124E-20,9.769E-21,8.689E-21,7.550E-21,6.716E-21,
     5.836E-21,5.071E-21,4.406E-21,3.919E-21,3.486E-21,2.959E-21,2.632E-21,
     2.287E-21,2.035E-21,1.768E-21,1.573E-21,1.335E-21,1.187E-21,1.032E-21]
-    #<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
-    # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
-    #	<Process name="He+e -> He(4Ss)" electrons="0" threshold="23.706">
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_He4Ss(Ep)
+        #<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
+        # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
+        #	<Process name="He+e -> He(4Ss)" electrons="0" threshold="23.706">
+
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
     
-    cross_section = exp.(cross_section)
+        cross_section = exp.(cross_section)
 
-    cross_section[.!isfinite.(cross_section)] .= 0
+        cross_section[.!isfinite.(cross_section)] .= 0
     
-    cross_section = cross_section / 1e4
+        cross_section = cross_section / 1e4
 
-    cross_section[Ep .< 23.626] .= 0
+        cross_section[Ep .< 23.626] .= 0
     
-    #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
-    #lines!(a, Ep, cross_section)
-    #Ep = [23.626]
-    #cross_section = [
-    #    PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-    #    LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-    #    ]
-    #
-    #cross_section = exp.(cross_section)
-    #
-    #cross_section[.!isfinite.(cross_section)] .= 0
-    #
-    #cross_section[Ep .< 23.626] .= 0
-    #scatter!(a, Ep, cross_section)
-    #Ep = logrange(1e-2, 1e5, 800)
+        #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
+        #lines!(a, Ep, cross_section)
+        #Ep = [23.626]
+        #cross_section = [
+        #    PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
+        #    LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
+        #    ]
+        #
+        #cross_section = exp.(cross_section)
+        #
+        #cross_section[.!isfinite.(cross_section)] .= 0
+        #
+        #cross_section[Ep .< 23.626] .= 0
+        #scatter!(a, Ep, cross_section)
+        #Ep = logrange(1e-2, 1e5, 800)
 
-    return cross_section
-end	
+        return cross_section
+    end
+end
 
 
 
 
-function e_He4Pt(Ep)		
+let   # e_He4Pt: data and interpolators are built once, when the file is loaded
     #<Process name="He+e -> He(4Pt)" electrons="0" threshold="23.74">
     E_thr = 23.74
 	#<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
@@ -688,42 +752,47 @@ function e_He4Pt(Ep)
     2.330E-23, 1.515E-23, 9.586E-24, 6.402E-24, 4.052E-24, 2.780E-24, 1.808E-24,
     1.175E-24
     ]		
-    # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_He4Pt(Ep)
+        # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
+
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
     
-    cross_section = exp.(cross_section)
+        cross_section = exp.(cross_section)
 
-    cross_section[.!isfinite.(cross_section)] .= 0
+        cross_section[.!isfinite.(cross_section)] .= 0
     
-    cross_section = cross_section / 1e4
+        cross_section = cross_section / 1e4
 
-    cross_section[Ep .< E_thr] .= 0
+        cross_section[Ep .< E_thr] .= 0
     
-    #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
-    #lines!(a, Ep, cross_section)
-    #Ep = [E_thr]
-    #cross_section = [
-    #    PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-    #    LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-    #    ]
-    #
-    #cross_section = exp.(cross_section)
-    #
-    #cross_section[.!isfinite.(cross_section)] .= 0
-    #
-    #cross_section[Ep .< E_thr] .= 0
-    #scatter!(a, Ep, cross_section)
-    #Ep = logrange(1e-2, 1e5, 800)
+        #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
+        #lines!(a, Ep, cross_section)
+        #Ep = [E_thr]
+        #cross_section = [
+        #    PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
+        #    LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
+        #    ]
+        #
+        #cross_section = exp.(cross_section)
+        #
+        #cross_section[.!isfinite.(cross_section)] .= 0
+        #
+        #cross_section[Ep .< E_thr] .= 0
+        #scatter!(a, Ep, cross_section)
+        #Ep = logrange(1e-2, 1e5, 800)
 
-    return cross_section
-end	
+        return cross_section
+    end
+end
 
 
-function e_He4Dt(Ep)
+let   # e_He4Dt: data and interpolators are built once, when the file is loaded
     #		<Process name="He+e -> He(4Dt)" electrons="0" threshold="23.77">
 	E_thr = 23.77
     #			<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
@@ -743,45 +812,50 @@ function e_He4Dt(Ep)
     2.060E-22, 1.203E-22, 8.945E-23, 6.653E-23, 4.211E-23, 3.395E-23, 2.330E-23,
     1.878E-23, 1.474E-23, 1.068E-23, 8.157E-24, 5.749E-24, 3.945E-24, 3.181E-24,
     2.182E-24, 1.713E-24, 1.240E-24, 1.027E-24]		
-    # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_He4Dt(Ep)
+        # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
+
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
     
-    cross_section = exp.(cross_section)
+        cross_section = exp.(cross_section)
 
-    cross_section[.!isfinite.(cross_section)] .= 0
+        cross_section[.!isfinite.(cross_section)] .= 0
     
-    cross_section = cross_section / 1e4
+        cross_section = cross_section / 1e4
 
-    cross_section[Ep .< E_thr] .= 0
+        cross_section[Ep .< E_thr] .= 0
     
-    #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
-    #lines!(a, Ep, cross_section)
-    #Ep = [E_thr]
-    #cross_section = [
-    #    PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-    #    LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-    #    ]
-    #
-    #cross_section = exp.(cross_section)
-    #
-    #cross_section[.!isfinite.(cross_section)] .= 0
-    #
-    #cross_section[Ep .< E_thr] .= 0
-    #scatter!(a, Ep, cross_section)
-    #Ep = logrange(1e-2, 1e5, 800)
+        #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
+        #lines!(a, Ep, cross_section)
+        #Ep = [E_thr]
+        #cross_section = [
+        #    PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
+        #    LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
+        #    ]
+        #
+        #cross_section = exp.(cross_section)
+        #
+        #cross_section[.!isfinite.(cross_section)] .= 0
+        #
+        #cross_section[Ep .< E_thr] .= 0
+        #scatter!(a, Ep, cross_section)
+        #Ep = logrange(1e-2, 1e5, 800)
 
-    return cross_section
-end	
-
-
-
+        return cross_section
+    end
+end
 
 
-function e_He4Ds(Ep)
+
+
+
+let   # e_He4Ds: data and interpolators are built once, when the file is loaded
     #		<Process name="He+e -> He(4Ds)" electrons="0" threshold="23.77">
     E_thr = 23.77
 #			<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
@@ -809,42 +883,47 @@ function e_He4Ds(Ep)
     8.555E-22, 7.610E-22, 6.929E-22, 6.929E-22, 6.459E-22, 5.882E-22, 5.745E-22,
     5.232E-22, 4.764E-22, 4.338E-22, 4.140E-22, 3.859E-22, 3.514E-22
     ]
-    # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_He4Ds(Ep)
+        # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
+
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
     
-    cross_section = exp.(cross_section)
+        cross_section = exp.(cross_section)
 
-    cross_section[.!isfinite.(cross_section)] .= 0
+        cross_section[.!isfinite.(cross_section)] .= 0
     
-    cross_section = cross_section / 1e4
+        cross_section = cross_section / 1e4
 
-    cross_section[Ep .< E_thr] .= 0
+        cross_section[Ep .< E_thr] .= 0
     
-    #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
-    #lines!(a, Ep, cross_section)
-    #Ep = [E_thr]
-    #cross_section = [
-    #    PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-    #    LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-    #    ]
-    #
-    #cross_section = exp.(cross_section)
-    #
-    #cross_section[.!isfinite.(cross_section)] .= 0
-    #
-    #cross_section[Ep .< E_thr] .= 0
-    #scatter!(a, Ep, cross_section)
-    #Ep = logrange(1e-2, 1e5, 800)
+        #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
+        #lines!(a, Ep, cross_section)
+        #Ep = [E_thr]
+        #cross_section = [
+        #    PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
+        #    LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
+        #    ]
+        #
+        #cross_section = exp.(cross_section)
+        #
+        #cross_section[.!isfinite.(cross_section)] .= 0
+        #
+        #cross_section[Ep .< E_thr] .= 0
+        #scatter!(a, Ep, cross_section)
+        #Ep = logrange(1e-2, 1e5, 800)
 
-    return cross_section
-end	
+        return cross_section
+    end
+end
 
 
-function e_He4Ft(Ep)
+let   # e_He4Ft: data and interpolators are built once, when the file is loaded
     #		<Process name="He+e -> He(4Ft)" electrons="0" threshold="23.77">
     E_thr = 23.77
     #			<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
@@ -866,41 +945,46 @@ function e_He4Ft(Ep)
     2.036E-23, 1.642E-23, 1.324E-23, 1.097E-23, 9.084E-24, 7.524E-24, 6.067E-24,
     4.892E-24, 3.738E-24, 2.780E-24, 2.303E-24, 1.857E-24, 1.497E-24, 1.240E-24
     ]		
-    # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_He4Ft(Ep)
+        # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
+
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
     
-    cross_section = exp.(cross_section)
+        cross_section = exp.(cross_section)
 
-    cross_section[.!isfinite.(cross_section)] .= 0
+        cross_section[.!isfinite.(cross_section)] .= 0
     
-    cross_section = cross_section / 1e4
+        cross_section = cross_section / 1e4
 
-    cross_section[Ep .< E_thr] .= 0
+        cross_section[Ep .< E_thr] .= 0
     
-    #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
-    #lines!(a, Ep, cross_section)
-    #Ep = [E_thr]
-    #cross_section = [
-    #    PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-    #    LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-    #    ]
-    #
-    #cross_section = exp.(cross_section)
-    #
-    #cross_section[.!isfinite.(cross_section)] .= 0
-    #
-    #cross_section[Ep .< E_thr] .= 0
-    #scatter!(a, Ep, cross_section)
-    #Ep = logrange(1e-2, 1e5, 800)
+        #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
+        #lines!(a, Ep, cross_section)
+        #Ep = [E_thr]
+        #cross_section = [
+        #    PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
+        #    LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
+        #    ]
+        #
+        #cross_section = exp.(cross_section)
+        #
+        #cross_section[.!isfinite.(cross_section)] .= 0
+        #
+        #cross_section[Ep .< E_thr] .= 0
+        #scatter!(a, Ep, cross_section)
+        #Ep = logrange(1e-2, 1e5, 800)
 
-    return cross_section
-end	
+        return cross_section
+    end
+end
 
-function e_He4Fs(Ep)
+let   # e_He4Fs: data and interpolators are built once, when the file is loaded
     #		<Process name="He+e -> He(4Fs)" electrons="0" threshold="23.77">
     E_thr = 23.77
     #			<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
@@ -926,41 +1010,46 @@ function e_He4Fs(Ep)
     2.378E-23, 2.166E-23, 1.926E-23, 1.754E-23, 1.597E-23, 1.489E-23, 1.356E-23, 
     1.235E-23, 1.151E-23, 1.048E-23
     ]		
-    # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_He4Fs(Ep)
+        # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
+
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
     
-    cross_section = exp.(cross_section)
+        cross_section = exp.(cross_section)
 
-    cross_section[.!isfinite.(cross_section)] .= 0
+        cross_section[.!isfinite.(cross_section)] .= 0
     
-    cross_section = cross_section / 1e4
+        cross_section = cross_section / 1e4
 
-    cross_section[Ep .< E_thr] .= 0
+        cross_section[Ep .< E_thr] .= 0
     
-    #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
-    #lines!(a, Ep, cross_section)
-    #Ep = [E_thr]
-    #cross_section = [
-    #    PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-    #    LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-    #    ]
-    #
-    #cross_section = exp.(cross_section)
-    #
-    #cross_section[.!isfinite.(cross_section)] .= 0
-    #
-    #cross_section[Ep .< E_thr] .= 0
-    #scatter!(a, Ep, cross_section)
-    #Ep = logrange(1e-2, 1e5, 800)
+        #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
+        #lines!(a, Ep, cross_section)
+        #Ep = [E_thr]
+        #cross_section = [
+        #    PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
+        #    LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
+        #    ]
+        #
+        #cross_section = exp.(cross_section)
+        #
+        #cross_section[.!isfinite.(cross_section)] .= 0
+        #
+        #cross_section[Ep .< E_thr] .= 0
+        #scatter!(a, Ep, cross_section)
+        #Ep = logrange(1e-2, 1e5, 800)
 
-    return cross_section
-end	
+        return cross_section
+    end
+end
 
-function e_He4Ps(Ep)
+let   # e_He4Ps: data and interpolators are built once, when the file is loaded
     #		<Process name="He+e -> He(4Ps)" electrons="0" threshold="23.77">
     E_thr = 23.77
     #		<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
@@ -992,42 +1081,47 @@ function e_He4Ps(Ep)
     4.476E-20, 4.172E-20, 3.889E-20, 3.799E-20, 3.541E-20, 3.301E-20, 3.077E-20, 
     2.936E-20
     ]		
-    # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_He4Ps(Ep)
+        # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
+
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
     
-    cross_section = exp.(cross_section)
+        cross_section = exp.(cross_section)
 
-    cross_section[.!isfinite.(cross_section)] .= 0
+        cross_section[.!isfinite.(cross_section)] .= 0
     
-    cross_section = cross_section / 1e4
+        cross_section = cross_section / 1e4
 
-    cross_section[Ep .< E_thr] .= 0
+        cross_section[Ep .< E_thr] .= 0
     
-    #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
-    #lines!(a, Ep, cross_section)
-    #Ep = [E_thr]
-    #cross_section = [
-    #    PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-    #    LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-    #    ]
-    #
-    #cross_section = exp.(cross_section)
-    #
-    #cross_section[.!isfinite.(cross_section)] .= 0
-    #
-    #cross_section[Ep .< E_thr] .= 0
-    #scatter!(a, Ep, cross_section)
-    #Ep = logrange(1e-2, 1e5, 800)
+        #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
+        #lines!(a, Ep, cross_section)
+        #Ep = [E_thr]
+        #cross_section = [
+        #    PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
+        #    LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
+        #    ]
+        #
+        #cross_section = exp.(cross_section)
+        #
+        #cross_section[.!isfinite.(cross_section)] .= 0
+        #
+        #cross_section[Ep .< E_thr] .= 0
+        #scatter!(a, Ep, cross_section)
+        #Ep = logrange(1e-2, 1e5, 800)
 
-    return cross_section
-end	
+        return cross_section
+    end
+end
 
 
-function e_HeionX(Ep)
+let   # e_HeionX: data and interpolators are built once, when the file is loaded
     #		<Process name="He+e->He+" electrons="1" threshold="24.6">
     E_thr = 24.6
     #		<Source type="adaptation">Ralchenko 2008</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
@@ -1057,42 +1151,47 @@ function e_HeionX(Ep)
     6.323E-18, 5.724E-18, 5.191E-18, 4.659E-18, 4.126E-18, 3.594E-18, 3.062E-18, 
     2.596E-18, 2.263E-18, 1.997E-18, 1.664E-18, 1.398E-18, 1.331E-18
     ]		
-    # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_HeionX(Ep)
+        # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
+
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
     
-    cross_section = exp.(cross_section)
+        cross_section = exp.(cross_section)
 
-    cross_section[.!isfinite.(cross_section)] .= 0
+        cross_section[.!isfinite.(cross_section)] .= 0
     
-    cross_section = cross_section / 1e4
+        cross_section = cross_section / 1e4
 
-    cross_section[Ep .< E_thr] .= 0
+        cross_section[Ep .< E_thr] .= 0
     
-    #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
-    #lines!(a, Ep, cross_section)
-    #Ep = [E_thr]
-    #cross_section = [
-    #    PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-    #    LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-    #    ]
-    #
-    #cross_section = exp.(cross_section)
-    #
-    #cross_section[.!isfinite.(cross_section)] .= 0
-    #
-    #cross_section[Ep .< E_thr] .= 0
-    #scatter!(a, Ep, cross_section)
-    #Ep = logrange(1e-2, 1e5, 800)
+        #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
+        #lines!(a, Ep, cross_section)
+        #Ep = [E_thr]
+        #cross_section = [
+        #    PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
+        #    LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
+        #    ]
+        #
+        #cross_section = exp.(cross_section)
+        #
+        #cross_section[.!isfinite.(cross_section)] .= 0
+        #
+        #cross_section[Ep .< E_thr] .= 0
+        #scatter!(a, Ep, cross_section)
+        #Ep = logrange(1e-2, 1e5, 800)
 
-    return cross_section
-end	
+        return cross_section
+    end
+end
 
 
-function e_Heionion(Ep)
+let   # e_Heionion: data and interpolators are built once, when the file is loaded
     #		<Process name="He+e->He++" electrons="2" threshold="79">
     E_thr = 79
     #    		<Source type="adaptation">Pindzola 2007</Source> <!-- types : measurement, bratio, theory, review, adaptation, unknown -->
@@ -1104,36 +1203,41 @@ function e_Heionion(Ep)
     5.747E-21, 1.782E-20, 3.218E-20, 4.598E-20, 8.046E-20, 9.713E-20, 1.167E-19,
     1.230E-19, 1.333E-19, 1.345E-19, 1.328E-19, 1.305E-19, 1.218E-19
     ]
-    # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
 
-    cross_section = [
-        PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-        LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-        ]
+    itp_1 = PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)
+    itp_2 = LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)
+    global function e_Heionion(Ep)
+        # Source: aeroplanets https://github.com/space-physics/aeroplanets/blob/main/data/CrossSections/ElectronHe.xml
+
+        cross_section = [
+            itp_1(log.(Ep[Ep .< E[end]]));
+            itp_2(log.(Ep[Ep .>= E[end]]))
+            ]
     
-    cross_section = exp.(cross_section)
+        cross_section = exp.(cross_section)
 
-    cross_section[.!isfinite.(cross_section)] .= 0
+        cross_section[.!isfinite.(cross_section)] .= 0
     
-    cross_section = cross_section / 1e4
+        cross_section = cross_section / 1e4
 
-    cross_section[Ep .< E_thr] .= 0
+        cross_section[Ep .< E_thr] .= 0
     
-    #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
-    #lines!(a, Ep, cross_section)
-    #Ep = [E_thr]
-    #cross_section = [
-    #    PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
-    #    LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
-    #    ]
-    #
-    #cross_section = exp.(cross_section)
-    #
-    #cross_section[.!isfinite.(cross_section)] .= 0
-    #
-    #cross_section[Ep .< E_thr] .= 0
-    #scatter!(a, Ep, cross_section)
-    #Ep = logrange(1e-2, 1e5, 800)
+        #f, a, sc = scatter(E, s, axis= (xscale = log10, yscale = log10))
+        #lines!(a, Ep, cross_section)
+        #Ep = [E_thr]
+        #cross_section = [
+        #    PCHIPInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Extension)(log.(Ep[Ep .< E[end]]));
+        #    LinearInterpolation(log.(s), log.(E); extrapolation = ExtrapolationType.Linear)(log.(Ep[Ep .>= E[end]]))
+        #    ]
+        #
+        #cross_section = exp.(cross_section)
+        #
+        #cross_section[.!isfinite.(cross_section)] .= 0
+        #
+        #cross_section[Ep .< E_thr] .= 0
+        #scatter!(a, Ep, cross_section)
+        #Ep = logrange(1e-2, 1e5, 800)
 
-    return cross_section
+        return cross_section
+    end
 end

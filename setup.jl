@@ -9,7 +9,7 @@ b_model = "dipole"
 # Define initial energy
 #E0 = 1e4 #eV
 #e_energy = [100e3]
-e_energy = [0.5e3, 2e3, 8e3, 32e3]
+e_energy = [0.5e3, 1e3, 2e3, 4e3, 8e3, 16e3, 32e3]
 
 # Define number of particles in one batch
 N_electrons = 1e2
@@ -46,12 +46,12 @@ loc_gmag = loc_gmag_deg ./ 180 * pi
 loc_geod_deg = [69.58, 19.23]
 loc_geod = loc_geod_deg ./ 180 * pi
 
-name = "r23_dipole_"
+name = "r24_dipole_"
 res_dir = joinpath("results", name * string(now()))
 # to resume an interrupted run, set res_dir to its folder: batches with a finished .bin file are skipped
 #res_dir = "results/r22_dipole_2026-..."
 
-nprocesses = 200
+nprocesses = 100
 # workers load espread.jl in groups of this size, each group waits for the previous one
 # (loading 200 workers at once timed out in Sept 2025)
 # how often a failed job is retried before it is given up
