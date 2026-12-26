@@ -1,4 +1,4 @@
-using WGLMakie
+#using WGLMakie
 using CairoMakie
 #using DataFrames
 include("analysis_util.jl")
@@ -7,10 +7,50 @@ include("constants.jl")
 dir = "results/r4_conicB_2025-09-05T14:19:27.566/"
 #dir = "results/r9_pitchAngle2026-01-26T11:09:00.654/"
 dir = "results/r19_Yuri_pulsatingAurora_2026-08-25T16:10:33.477"
+dir = "results/r23_dipole_2026-12-17T16:46:49.346/"
 dir_con = readdir(dir)
 dir_con_raw = filter(x-> contains(x, ".bin"), dir_con)
+mkpath(joinpath(dir, "plots"))  # output folder of both sections; does nothing if it exists
 
 runs = unique([d[1:end-8] for d in dir_con_raw])
+
+# dipole: start gyrocenter of the primaries, for the distance to their gyrocenter line.
+# loc_gmag and alt0 are not saved in the result files: taken from setup.jl, which must match the evaluated run
+include("setup.jl")
+include("gyrocenter_line.jl")
+gc0 = start_gyrocenter(loc_gmag, alt0)
+
+"""
+    cloud_positions(df, pos, dir, gc0) -> Vector of [x [m], y [m], z [km]]
+
+Plot coordinates of the positions `pos` (one per row of `df`, earth centred).
+Vertical field: x, y relative to the field line through [0, 0, re], z = altitude.
+Dipole field: x = east, y = poleward, perpendicular to B from the gyrocenter line of the primary,
+with drift (gyrocenter_line.jl, as df.pos in make_histogram.jl); z = altitude.
+`df` must be a whole batch (each primary followed by its secondaries).
+"""
+function cloud_positions(df, pos, dir, gc0)
+    if contains(dir, "dipole")
+        _, x, y = gyrocenter_line_distances(df, pos, gc0; drift = true)
+        return [[xi, yi, altitude(p) * 1e-3] for (xi, yi, p) in zip(x, y, pos)]
+    else
+        p0 = [0, 0, c.re]
+        return [(p - p0) .* [1, 1, 1e-3] for p in pos]
+    end
+end
+
+# adds the non-escaping (end or start position), escaping (end position) and injected primaries of one batch
+function add_cloud!(df_ion, df_escaping, df_primary_injection, df, dir, gc0)
+    pos_cloud = cloud_positions(df, df.pos_earth_centered, dir, gc0)
+    r_cloud = cloud_positions(df, df.r, dir, gc0)
+    r0_cloud = cloud_positions(df, df.r0, dir, gc0)
+    ion = df.alt_end .< 599e3
+    esc = df.alt_end .> 599e3
+    prim = df.generation .== 1
+    append!(df_ion, DataFrame(pos = pos_cloud[ion], generation = df.generation[ion]))
+    append!(df_escaping, DataFrame(pos = r_cloud[esc], generation = df.generation[esc], v = df.v[esc]))
+    append!(df_primary_injection, DataFrame(pos = r0_cloud[prim]))
+end
 
 # static plot
 if false
@@ -45,27 +85,30 @@ if false
 
         #choose ending position for primary electrons, starting position for secondaries:
         df.pos_earth_centered = ifelse.(df.generation .== 1, df.r, df.r0)
-         
-        #if contains(dir, "conic")
-            p0 = [0, 0, c.re]
-            #df.pos = [p - p0 for p in df.pos_earth_centered]
-            for particle in eachrow(filter(:alt_end => x-> x < 599e3, df)) #non-escaping
-                push!(df_ion, (pos = (particle.pos_earth_centered - p0) .* [1, 1, 1e-3] , generation = particle.generation,))
-            end
 
-            for particle in eachrow(filter(:alt_end => x-> x > 599e3, df)) #escaping
-                push!(df_escaping, (pos = (particle.r - p0) .* [1, 1, 1e-3], generation = particle.generation, v = particle.v,)) 
-            end
+        # vertical and dipole field (cloud_positions)
+        add_cloud!(df_ion, df_escaping, df_primary_injection, df, dir, gc0)
 
-            for particle in eachrow(filter(:generation => x-> x == 1, df)) #primary
-                push!(df_primary_injection, (pos = (particle.r0 - p0) .* [1, 1, 1e-3],)) 
-            end
-
-        #elseif contains(dir, "dipole")
-        #    error("not implemented yet")
-        #else
-        #    error("unknown field model")
-        #end
+        ##if contains(dir, "conic")
+        #    p0 = [0, 0, c.re]
+        #    #df.pos = [p - p0 for p in df.pos_earth_centered]
+        #    for particle in eachrow(filter(:alt_end => x-> x < 599e3, df)) #non-escaping
+        #        push!(df_ion, (pos = (particle.pos_earth_centered - p0) .* [1, 1, 1e-3] , generation = particle.generation,))
+        #    end
+        #
+        #    for particle in eachrow(filter(:alt_end => x-> x > 599e3, df)) #escaping
+        #        push!(df_escaping, (pos = (particle.r - p0) .* [1, 1, 1e-3], generation = particle.generation, v = particle.v,))
+        #    end
+        #
+        #    for particle in eachrow(filter(:generation => x-> x == 1, df)) #primary
+        #        push!(df_primary_injection, (pos = (particle.r0 - p0) .* [1, 1, 1e-3],))
+        #    end
+        #
+        ##elseif contains(dir, "dipole")
+        ##    error("not implemented yet")
+        ##else
+        ##    error("unknown field model")
+        ##end
     end
 
     #fig, ax, h = hist(df_ion.pos)
@@ -75,7 +118,7 @@ if false
     
     # 3d point plot of endpoints (earth centered coordinates)
     fig = Figure(size= (1200, 900)./1.5)
-    sleep(10)
+    sleep(1)
     ax = Axis3(fig[1, 1],
         aspect=(1, 1, 1), 
         viewmode=:fit, 
@@ -130,9 +173,9 @@ if false
     #sleep(2)
     #zlims!(ax, 599.9999, 600.0001)
     #display(fig)
-    #zlims!(ax, 60, 250)
-    #ylims!(ax, -100, 100)
-    #xlims!(ax, -100, 100)
+    #zlims!(ax, 60, 650)
+    #ylims!(ax, -10, 10)
+    #xlims!(ax, -10, 10)
     sleep(2)
     axislegend() 
     display(fig)
@@ -159,13 +202,15 @@ runs = unique([d[1:end-8] for d in dir_con_raw])
 # static plot
 #@distributed 
 =#
-for r in runs
+Threads.@threads for r in runs
     #r = runs[8]
     println("Processing run: ", r)
     filter_crit = r
 
     files = filter(x-> contains(x, filter_crit), dir_con_raw)
     #files = files[1:2]
+    # at most 20 batches: all 1000 batches of a run (r23) are too many points to plot
+    #files = files[1:min(20, length(files))]
 
     df = DataFrame()
     df_ion = DataFrame()
@@ -190,27 +235,30 @@ for r in runs
 
         #choose ending position for primary electrons, starting position for secondaries:
         df.pos_earth_centered = ifelse.(df.generation .== 1, df.r, df.r0)
-         
-        #if contains(dir, "conic")
-            p0 = [0, 0, c.re]
-            #df.pos = [p - p0 for p in df.pos_earth_centered]
-            for particle in eachrow(filter(:alt_end => x-> x < 599e3, df)) #non-escaping
-                push!(df_ion, (pos = (particle.pos_earth_centered - p0) .* [1, 1, 1e-3], generation = particle.generation,))
-            end
 
-            for particle in eachrow(filter(:alt_end => x-> x > 599e3, df)) #escaping
-                push!(df_escaping, (pos = (particle.r - p0) .* [1, 1, 1e-3], generation = particle.generation, v = particle.v,)) 
-            end
+        # vertical and dipole field (cloud_positions)
+        add_cloud!(df_ion, df_escaping, df_primary_injection, df, dir, gc0)
 
-            for particle in eachrow(filter(:generation => x-> x == 1, df)) #primary
-                push!(df_primary_injection, (pos = (particle.r0 - p0) .* [1, 1, 1e-3],)) 
-            end
-
-        #elseif contains(dir, "dipole")
-        #    error("not implemented yet")
-        #else
-        #    #error("unknown field model")
-        #end
+        ##if contains(dir, "conic")
+        #    p0 = [0, 0, c.re]
+        #    #df.pos = [p - p0 for p in df.pos_earth_centered]
+        #    for particle in eachrow(filter(:alt_end => x-> x < 599e3, df)) #non-escaping
+        #        push!(df_ion, (pos = (particle.pos_earth_centered - p0) .* [1, 1, 1e-3], generation = particle.generation,))
+        #    end
+        #
+        #    for particle in eachrow(filter(:alt_end => x-> x > 599e3, df)) #escaping
+        #        push!(df_escaping, (pos = (particle.r - p0) .* [1, 1, 1e-3], generation = particle.generation, v = particle.v,))
+        #    end
+        #
+        #    for particle in eachrow(filter(:generation => x-> x == 1, df)) #primary
+        #        push!(df_primary_injection, (pos = (particle.r0 - p0) .* [1, 1, 1e-3],))
+        #    end
+        #
+        ##elseif contains(dir, "dipole")
+        ##    error("not implemented yet")
+        ##else
+        ##    #error("unknown field model")
+        ##end
     end
 
 
@@ -228,7 +276,7 @@ for r in runs
         ylabel = "y [m]",
         zlabel = "z [km]",
         )
-    display(fig)
+    #display(fig)
     #sleep(2)
     """
     sc = scatter!(ax,Point3.(df_primary_injection.pos),
@@ -243,9 +291,9 @@ for r in runs
         label = "Ionizations" => (; markersize = 15, alpha = 1))#,
     
     sleep(2)
-    zlims!(ax, 60, 150)
-    ylims!(ax, -100, 100)
-    xlims!(ax, -100, 100)
+    zlims!(ax, 80, 300)
+    ylims!(ax, -15, 15)
+    xlims!(ax, -15, 15)
     #ylims!(ax, -30, 30)
     #xlims!(ax, -30, 30)
     sleep(2)

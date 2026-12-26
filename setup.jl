@@ -10,6 +10,7 @@ b_model = "dipole"
 #E0 = 1e4 #eV
 #e_energy = [100e3]
 e_energy = [0.5e3, 1e3, 2e3, 4e3, 8e3, 16e3, 32e3]
+e_energy = [1e3, 4e3, 16e3]
 
 # Define number of particles in one batch
 N_electrons = 1e2

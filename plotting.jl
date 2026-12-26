@@ -21,14 +21,32 @@ include("constants.jl")
 include("magnetic_field.jl")
 
 dir = "results/r19_Yuri_pulsatingAurora_2026-08-25T16:10:33.477"
+dir = "results/r23_dipole_2026-12-17T16:46:49.346/"
 
 if !isdir(joinpath(dir, "plots"))
     mkdir(joinpath(dir, "plots"))
 end
 
+# magnetic field for the gyroradius lines:
+# true  = dipole field along the field line through the start gyrocenter (loc_gmag, alt0 from setup.jl, must match the run)
+# false = vertical field model (convergent_vertical_field above [0, 0, re])
+use_dipole_field = contains(dir, "dipole")
+include("setup.jl")
+include("gyrocenter_line.jl")
+fl_gc0 = DipoleFieldLine(start_gyrocenter(loc_gmag, alt0))
+# |B| [T] at altitude h [m]
+B_abs(h) = use_dipole_field ? norm(dipole_field_earth(fieldline_point(fl_gc0, c.re + h))) : norm(convergent_vertical_field([0, 0, c.re + h]))
+
 dir_con = readdir(joinpath(dir, "hist_summed"))
 dir_con_raw = filter(x-> contains(x, ".hist"), dir_con)
 runs = unique(dir_con_raw)
+# same order as the list below (hrp before xyz, then energy, then pitch angle), whichever runs exist
+run_order(r) = (contains(r, "xyz"), parse(Float64, match(r"_([0-9.]+)eV", r)[1]), parse(Float64, match(r"_([0-9.]+)deg", r)[1]))
+runs = sort(runs, by = run_order)
+
+# energies [eV] of the runs, unique and ascending, e.g. [500.0, 2000.0, 8000.0, 32000.0]
+run_energies(runs) = sort(unique([parse(Float64, match(r"_([0-9.]+)eV", r)[1]) for r in runs]))
+#=
 runs = [
     "h_hrp_500.0eV_20.0deg_summed.hist",
     "h_hrp_500.0eV_90.0deg_summed.hist",
@@ -59,6 +77,7 @@ runs = [
     "h_xyz_32000.0eV_20.0deg_summed.hist",
     "h_xyz_32000.0eV_90.0deg_summed.hist",
 ]
+=#
 runs_xyz = filter(x-> contains(x, "xyz"), runs)
 runs_xyz_20 = filter(x-> contains(x, "20.0deg"), runs_xyz)
 runs_xyz_90 = filter(x-> contains(x, "90.0deg"), runs_xyz)
@@ -77,7 +96,7 @@ using CairoMakie
 CairoMakie.activate!()
 
 #polar plot at different heights and energies
-f = Figure(size = (1000, 800))
+f = Figure(size = (1000, 800));
 sleep(1)
 axs = [PolarAxis(f[i, j],
     thetaticksvisible = false,
@@ -267,12 +286,14 @@ for (i2, collection) in enumerate([runs_hrp_20[1:2:end], runs_hrp_90[1:2:end]])
 
         # compute gyroradius
         include("magnetic_field.jl")
-        B = norm.([convergent_vertical_field([0, 0, h+c.re]) for h in h_middle])
+        #B = norm.([convergent_vertical_field([0, 0, h+c.re]) for h in h_middle])
+        B = B_abs.(h_middle)  # |B| along the field line, dipole or vertical (use_dipole_field)
         r_gyro_h_max = v_abs(E0) * c.me ./ (c.qe * B)
         lim_pitch = lim_pitch_deg /180 *pi
         #mean_vperp_theory = (1/2 * lim_pitch - 1/4*sin(2*lim_pitch)) / (1-cos(lim_pitch))
         mean_vperp_theory = (1/2 * lim_pitch - 1/4*sin(2*lim_pitch)) / (2 * sin(lim_pitch)^2) #higher precision by avoiding subtraction
-        B_top = convergent_vertical_field([0, 0, 600e3+c.re])
+        #B_top = convergent_vertical_field([0, 0, 600e3+c.re])
+        B_top = B_abs(600e3)
         v_perp_mean = mean_vperp_theory * v_abs(E0)
         r_gyro_mean = v_perp_mean * c.me ./ (c.qe * B)
 
@@ -480,12 +501,14 @@ for (i2, collection) in enumerate([runs_hrp_20, runs_hrp_90])
 
         # compute gyroradius
         include("magnetic_field.jl")
-        B = norm.([convergent_vertical_field([0, 0, h+c.re]) for h in h_middle])
+        #B = norm.([convergent_vertical_field([0, 0, h+c.re]) for h in h_middle])
+        B = B_abs.(h_middle)  # |B| along the field line, dipole or vertical (use_dipole_field)
         r_gyro_h_max = v_abs(E0) * c.me ./ (c.qe * B)
         lim_pitch = lim_pitch_deg /180 *pi
         #mean_vperp_theory = (1/2 * lim_pitch - 1/4*sin(2*lim_pitch)) / (1-cos(lim_pitch))
         mean_vperp_theory = (1/2 * lim_pitch - 1/4*sin(2*lim_pitch)) / (2 * sin(lim_pitch)^2) #higher precision by avoiding subtraction
-        B_top = convergent_vertical_field([0, 0, 600e3+c.re])
+        #B_top = convergent_vertical_field([0, 0, 600e3+c.re])
+        B_top = B_abs(600e3)
         v_perp_mean = mean_vperp_theory * v_abs(E0)
         r_gyro_mean = v_perp_mean * c.me ./ (c.qe * B)
 
@@ -646,9 +669,12 @@ deltaw = abs(deltad_max / dddr)
     end
 end
 
-e_array = [5e2, 1e3, 2e3, 4e3, 8e3, 16e3, 32e3]
+#e_array = [5e2, 1e3, 2e3, 4e3, 8e3, 16e3, 32e3]
+e_array = run_energies(runs_hrp_20)  # same order as width_20, width_90 (runs sorted by energy)
+#e_array = [5e2, 2e3, 8e3, 32e3]
 v_arr = v_abs.(e_array)
-B_top = convergent_vertical_field([0, 0, 600e3+c.re])
+#B_top = convergent_vertical_field([0, 0, 600e3+c.re])
+B_top = B_abs(600e3)
 
 rg_array = c.me *v_arr / (c.qe * norm(B_top))
 
@@ -660,8 +686,8 @@ scatter!(ax, sqrt.([5, 25]), [9.5, 22.4], color = Makie.wong_colors()[3],label =
 
 
 axislegend(ax, position = :lt)
-#display(fig)
-#save(joinpath(dir, "plots", "width_h_int.png"), fig, px_per_unit = 3.3)
+display(fig)
+save(joinpath(dir, "plots", "width_h_int.png"), fig, px_per_unit = 3.3)
 
 
 
@@ -681,7 +707,7 @@ errorbars!(ax2, rg_array, 2 .* width_20./ rg_array./sin(20/180*pi), err_width_20
 scatterlines!(ax2, rg_array, 2 .* width_90./ rg_array, color = Makie.wong_colors()[2],label = "isotropic")
 errorbars!(ax2, rg_array, 2 .* width_90./ rg_array, err_width_90./ rg_array, color = Makie.wong_colors()[2])
 display(fig)
-save(joinpath(dir, "plots", "width_h_int.png"), fig, px_per_unit = 3.3)
+save(joinpath(dir, "plots", "width_h_int2.png"), fig, px_per_unit = 3.3)
 
 
 
@@ -694,8 +720,10 @@ function linear(x, a)
     return a[1] .* x .+ a[2]
 end
 
-fit_90 = curve_fit(linear, sqrt.([5e2, 1e3, 2e3, 4e3, 8e3, 16e3, 32e3]), 2*width_90, [1.0, 1])
-fit_20 = curve_fit(linear, sqrt.([5e2, 1e3, 2e3, 4e3, 8e3, 16e3, 32e3]), 2*width_20, [1.0, 1])
+#fit_90 = curve_fit(linear, sqrt.([5e2, 1e3, 2e3, 4e3, 8e3, 16e3, 32e3]), 2*width_90, [1.0, 1])
+#fit_20 = curve_fit(linear, sqrt.([5e2, 1e3, 2e3, 4e3, 8e3, 16e3, 32e3]), 2*width_20, [1.0, 1])
+fit_90 = curve_fit(linear, sqrt.(e_array), 2*width_90, [1.0, 1])
+fit_20 = curve_fit(linear, sqrt.(e_array), 2*width_20, [1.0, 1])
 
 x = [0.1, 33]*1e3
 lines!(ax, sqrt.(x/1e3), linear(sqrt.(x), fit_90.param))
@@ -805,12 +833,14 @@ for (i2, collection) in enumerate([runs_hrp_20, runs_hrp_90])
 
         # compute gyroradius
         include("magnetic_field.jl")
-        B = norm.([convergent_vertical_field([0, 0, h+c.re]) for h in h_middle])
+        #B = norm.([convergent_vertical_field([0, 0, h+c.re]) for h in h_middle])
+        B = B_abs.(h_middle)  # |B| along the field line, dipole or vertical (use_dipole_field)
         r_gyro_h_max = v_abs(E0) * c.me ./ (c.qe * B)
         lim_pitch = lim_pitch_deg /180 *pi
         #mean_vperp_theory = (1/2 * lim_pitch - 1/4*sin(2*lim_pitch)) / (1-cos(lim_pitch))
         mean_vperp_theory = (1/2 * lim_pitch - 1/4*sin(2*lim_pitch)) / (2 * sin(lim_pitch)^2) #higher precision by avoiding subtraction
-        B_top = convergent_vertical_field([0, 0, 600e3+c.re])
+        #B_top = convergent_vertical_field([0, 0, 600e3+c.re])
+        B_top = B_abs(600e3)
         v_perp_mean = mean_vperp_theory * v_abs(E0)
         r_gyro_mean = v_perp_mean * c.me ./ (c.qe * B)
 
@@ -968,12 +998,14 @@ for (i2, collection) in enumerate(zip(runs_hrp_20[1:2:end], runs_hrp_90[1:2:end]
 
         # compute gyroradius
         include("magnetic_field.jl")
-        B = norm.([convergent_vertical_field([0, 0, h+c.re]) for h in h_middle])
+        #B = norm.([convergent_vertical_field([0, 0, h+c.re]) for h in h_middle])
+        B = B_abs.(h_middle)  # |B| along the field line, dipole or vertical (use_dipole_field)
         r_gyro_h_max = v_abs(E0) * c.me ./ (c.qe * B)
         lim_pitch = lim_pitch_deg /180 *pi
         #mean_vperp_theory = (1/2 * lim_pitch - 1/4*sin(2*lim_pitch)) / (1-cos(lim_pitch))
         mean_vperp_theory = (1/2 * lim_pitch - 1/4*sin(2*lim_pitch)) / (2 * sin(lim_pitch)^2) #higher precision by avoiding subtraction
-        B_top = convergent_vertical_field([0, 0, 600e3+c.re])
+        #B_top = convergent_vertical_field([0, 0, 600e3+c.re])
+        B_top = B_abs(600e3)
         v_perp_mean = mean_vperp_theory * v_abs(E0)
         r_gyro_mean = v_perp_mean * c.me ./ (c.qe * B)
 
@@ -1316,12 +1348,14 @@ p_middle = p_edges[1:end-1] + diff(p_edges)/2
 
 # compute gyroradius
 include("magnetic_field.jl")
-B = norm.([convergent_vertical_field([0, 0, h+c.re]) for h in h_middle])
+#B = norm.([convergent_vertical_field([0, 0, h+c.re]) for h in h_middle])
+B = B_abs.(h_middle)  # |B| along the field line, dipole or vertical (use_dipole_field)
 r_gyro_h_max = v_abs(E0) * c.me ./ (c.qe * B)
 lim_pitch = lim_pitch_deg /180 *pi
 #mean_vperp_theory = (1/2 * lim_pitch - 1/4*sin(2*lim_pitch)) / (1-cos(lim_pitch))
 mean_vperp_theory = (1/2 * lim_pitch - 1/4*sin(2*lim_pitch)) / (2 * sin(lim_pitch)^2) #higher precision by avoiding subtraction
-B_top = convergent_vertical_field([0, 0, 600e3+c.re])
+#B_top = convergent_vertical_field([0, 0, 600e3+c.re])
+B_top = B_abs(600e3)
 v_perp_mean = mean_vperp_theory * v_abs(E0)
 r_gyro_mean = v_perp_mean * c.me ./ (c.qe * B)
 
