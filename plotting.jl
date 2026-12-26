@@ -36,6 +36,16 @@ include("gyrocenter_line.jl")
 fl_gc0 = DipoleFieldLine(start_gyrocenter(loc_gmag, alt0))
 # |B| [T] at altitude h [m]
 B_abs(h) = use_dipole_field ? norm(dipole_field_earth(fieldline_point(fl_gc0, c.re + h))) : norm(convergent_vertical_field([0, 0, c.re + h]))
+# cosine of the angle between B and the vertical at altitude h [m] (1 for the vertical field model)
+function cos_tilt(h)
+    use_dipole_field || return 1.0
+    p = fieldline_point(fl_gc0, c.re + h)
+    b = dipole_field_earth(p)
+    return abs(dot(b, p)) / (norm(b) * norm(p))
+end
+# length along B of altitude bins: the bins (rings or x, y perpendicular to B, between two altitudes)
+# have volume = area perpendicular to B * dh / cos(tilt). Same as diff(h_edges) for the vertical field
+dh_eff(h_edges) = diff(h_edges) ./ cos_tilt.(h_edges[1:end-1] .+ diff(h_edges) ./ 2)
 
 dir_con = readdir(joinpath(dir, "hist_summed"))
 dir_con_raw = filter(x-> contains(x, ".hist"), dir_con)
@@ -155,7 +165,8 @@ for (i2, r) in enumerate(to_evaluate)
     r_middle = r_edges[1:end-1] + diff(r_edges)/2
     p_middle = p_edges[1:end-1] + diff(p_edges)/2
 
-    dv = [dh*dr*dp /2 for dh in diff(h_edges), dr in diff(r_edges.^2), dp in diff(p_edges)]
+    #dv = [dh*dr*dp /2 for dh in diff(h_edges), dr in diff(r_edges.^2), dp in diff(p_edges)]
+    dv = [dh*dr*dp /2 for dh in dh_eff(h_edges), dr in diff(r_edges.^2), dp in diff(p_edges)]  # tilted field: dh_eff
     his_hrp_norm = normalize_histogram_density(his_hrp, dv)
     println(minimum(his_hrp_norm.weights[his_hrp_norm.weights .!= 0]))
 
@@ -345,7 +356,8 @@ for (i2, collection) in enumerate([runs_hrp_20[1:2:end], runs_hrp_90[1:2:end]])
 
         # Radial - Height plot normalised density
         data = dropdims(sum(his_hrp.weights, dims = 3), dims = 3)' #./ dropdims(sum(area_pr, dims = 1), dims = 1)
-        dA = [dh*dr2*pi for dh in diff(h_edges), dr2 in diff(r_edges.^2)]'
+        #dA = [dh*dr2*pi for dh in diff(h_edges), dr2 in diff(r_edges.^2)]'
+        dA = [dh*dr2*pi for dh in dh_eff(h_edges), dr2 in diff(r_edges.^2)]'  # tilted field: dh_eff
         data = data ./ dA
         data_h_normal = data ./ maximum(data, dims = 1)
         data_h_normal[isnan.(data_h_normal)] .= 0.0
@@ -528,7 +540,8 @@ for (i2, collection) in enumerate([runs_hrp_20, runs_hrp_90])
 
         # Radial - Height plot normalised density
         data = dropdims(sum(his_hrp.weights, dims = 3), dims = 3)' #./ dropdims(sum(area_pr, dims = 1), dims = 1)
-        dA = [dh*dr2*pi for dh in diff(h_edges), dr2 in diff(r_edges.^2)]'
+        #dA = [dh*dr2*pi for dh in diff(h_edges), dr2 in diff(r_edges.^2)]'
+        dA = [dh*dr2*pi for dh in dh_eff(h_edges), dr2 in diff(r_edges.^2)]'  # tilted field: dh_eff
         data = data ./ dA
         data_h_normal = data ./ maximum(data, dims = 1)
         data_h_normal[isnan.(data_h_normal)] .= 0.0
@@ -630,7 +643,8 @@ for (i2, collection) in enumerate([runs_hrp_20, runs_hrp_90])
         p_middle = p_edges[1:end-1] + diff(p_edges)/2
 
         data = dropdims(sum(his_hrp.weights, dims = (1,3)), dims = (1,3))
-        dh = h_edges[end] - h_edges[1]
+        #dh = h_edges[end] - h_edges[1]
+        dh = sum(dh_eff(h_edges))  # tilted field
         dA = [dh*dr2*pi for dr2 in diff(r_edges.^2)]
         d = data ./ dA
         #lines([reverse(r_middle).*(-1); r_middle], [reverse(d); d])
@@ -750,7 +764,8 @@ h_middle = h_edges[1:end-1] + diff(h_edges)/2
 r_middle = r_edges[1:end-1] + diff(r_edges)/2
 p_middle = p_edges[1:end-1] + diff(p_edges)/2
 data = dropdims(sum(his_hrp.weights, dims = (1,3)), dims = (1,3))
-dh = h_edges[end] - h_edges[1]
+#dh = h_edges[end] - h_edges[1]
+dh = sum(dh_eff(h_edges))  # tilted field
 dA = [dh*dr2*pi for dr2 in diff(r_edges.^2)]
 
 d = data ./ dA
@@ -859,7 +874,8 @@ for (i2, collection) in enumerate([runs_hrp_20, runs_hrp_90])
 
         # Radial - Height plot
         data = dropdims(sum(his_hrp.weights, dims = 3), dims = 3)' #./ dropdims(sum(area_pr, dims = 1), dims = 1)
-        dA = [dh*dr2*pi for dh in diff(h_edges), dr2 in diff(r_edges.^2)]'
+        #dA = [dh*dr2*pi for dh in diff(h_edges), dr2 in diff(r_edges.^2)]'
+        dA = [dh*dr2*pi for dh in dh_eff(h_edges), dr2 in diff(r_edges.^2)]'  # tilted field: dh_eff
         data = data ./ dA
         data_f = mapwindow(median!, data, (3, 3))
         data_f = mapwindow(median!, data_f, (3, 3))
@@ -1024,7 +1040,8 @@ for (i2, collection) in enumerate(zip(runs_hrp_20[1:2:end], runs_hrp_90[1:2:end]
 
         # Radial - Height plot
         data = dropdims(sum(his_hrp.weights, dims = 3), dims = 3)' #./ dropdims(sum(area_pr, dims = 1), dims = 1)
-        dA = [dh*dr2*pi for dh in diff(h_edges), dr2 in diff(r_edges.^2)]'
+        #dA = [dh*dr2*pi for dh in diff(h_edges), dr2 in diff(r_edges.^2)]'
+        dA = [dh*dr2*pi for dh in dh_eff(h_edges), dr2 in diff(r_edges.^2)]'  # tilted field: dh_eff
         data = data ./ dA
         data_f = mapwindow(median!, data, (3, 3))
         data_f = mapwindow(median!, data_f, (3, 3))
@@ -1182,7 +1199,8 @@ collection = ("h_hrp_500.0eV_20.0deg_summed.hist", "h_hrp_500.0eV_90.0deg_summed
 
         # Radial - Height plot
         data = dropdims(sum(his_hrp.weights, dims = 3), dims = 3)' #./ dropdims(sum(area_pr, dims = 1), dims = 1)
-        dA = [dh*dr2*pi for dh in diff(h_edges), dr2 in diff(r_edges.^2)]'
+        #dA = [dh*dr2*pi for dh in diff(h_edges), dr2 in diff(r_edges.^2)]'
+        dA = [dh*dr2*pi for dh in dh_eff(h_edges), dr2 in diff(r_edges.^2)]'  # tilted field: dh_eff
         data_fa = data ./ dA
 
         riso = collection[2]
@@ -1217,7 +1235,8 @@ collection = ("h_hrp_500.0eV_20.0deg_summed.hist", "h_hrp_500.0eV_90.0deg_summed
 
         # Radial - Height plot
         data = dropdims(sum(his_hrp.weights, dims = 3), dims = 3)' #./ dropdims(sum(area_pr, dims = 1), dims = 1)
-        dA = [dh*dr2*pi for dh in diff(h_edges), dr2 in diff(r_edges.^2)]'
+        #dA = [dh*dr2*pi for dh in diff(h_edges), dr2 in diff(r_edges.^2)]'
+        dA = [dh*dr2*pi for dh in dh_eff(h_edges), dr2 in diff(r_edges.^2)]'  # tilted field: dh_eff
         data_iso = data ./ dA
 
         data_fa = mapwindow(median!, data_fa, (3, 3))
@@ -1298,7 +1317,8 @@ close(io)
 x_edges = his_xyz.edges[1]
 y_edges = his_xyz.edges[2]
 z_edges = his_xyz.edges[3]
-dv = [dx*dy*dz for dx in diff(x_edges), dy in diff(y_edges), dz in diff(z_edges)]
+#dv = [dx*dy*dz for dx in diff(x_edges), dy in diff(y_edges), dz in diff(z_edges)]
+dv = [dx*dy*dz for dx in diff(x_edges), dy in diff(y_edges), dz in dh_eff(z_edges)]  # tilted field: dh_eff (z = altitude)
 his_xyz_norm = normalize_histogram_density(his_xyz, dv)
 
 
@@ -1332,7 +1352,8 @@ close(io)
 h_edges = his_hrp.edges[1]
 r_edges = his_hrp.edges[2]
 p_edges = his_hrp.edges[3]
-dv = [dh*dr*dp /2 for dh in diff(h_edges), dr in diff(r_edges.^2), dp in diff(p_edges)]
+#dv = [dh*dr*dp /2 for dh in diff(h_edges), dr in diff(r_edges.^2), dp in diff(p_edges)]
+dv = [dh*dr*dp /2 for dh in dh_eff(h_edges), dr in diff(r_edges.^2), dp in diff(p_edges)]  # tilted field: dh_eff
 his_hrp_norm = normalize_histogram_density(his_hrp, dv)
 
 
@@ -1543,7 +1564,8 @@ y_edges = his_xyz.edges[2]
 z_edges = his_xyz.edges[3]
 heatmap(x_middle, y_middle, his_xyz.weights[:, :, 8], colorscale = log10,colorrange = (1e-2, maximum(his_xyz.weights[:, :, 8])), lowclip = ("white", 1e-2),)
 
-dv = [dx*dy*dz for dx in diff(x_edges), dy in diff(y_edges), dz in diff(z_edges)]
+#dv = [dx*dy*dz for dx in diff(x_edges), dy in diff(y_edges), dz in diff(z_edges)]
+dv = [dx*dy*dz for dx in diff(x_edges), dy in diff(y_edges), dz in dh_eff(z_edges)]  # tilted field: dh_eff (z = altitude)
 his_xyz_norm = normalize_histogram_density(his_xyz, dv)
 
 
